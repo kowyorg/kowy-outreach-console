@@ -1,12 +1,19 @@
 # KOWY — Outreach Console
 
+### → **[Abrir la consola](https://kowyorg.github.io/kowy-outreach-console/)**
+
 Consola de contacto por WhatsApp para las listas de prospectos de KOWY.
 Un solo archivo HTML: sin instalación, sin servidor, sin build. Se abre en cualquier navegador
 y funciona igual en computadora o celular.
 
-> **Ningún dato de clientes vive en este repositorio.** La consola lee el CSV desde su propia
-> computadora cuando usted lo sube; nada se envía a internet. Las listas de prospectos nunca
-> se suben aquí — ver [`.gitignore`](.gitignore).
+En el celular conviene agregarla a la pantalla de inicio (**Compartir → Agregar a inicio**);
+queda como una app.
+
+> **Ningún dato de clientes vive en este repositorio, aunque sea público.**
+> La consola lee el CSV desde su propia computadora cuando usted lo sube, y todo — contactos,
+> estados, notas — se queda en el navegador de cada quien (`localStorage`). Nada viaja a internet
+> ni a GitHub. Las listas de prospectos están bloqueadas por [`.gitignore`](.gitignore), que niega
+> todo por defecto y solo deja pasar los archivos de la consola.
 
 ---
 
