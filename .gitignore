@@ -1,0 +1,13 @@
+# This folder holds lead lists with real people's names, phone numbers and emails.
+# Deny everything by default, then allow only the files that are safe to publish.
+*
+
+# --- allowed ---
+!.gitignore
+!README.md
+!kowy-outreach-console.html
+
+# Never allow data, no matter where it sits or what it is named.
+*.csv
+*.xlsx
+*.json

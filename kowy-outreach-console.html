@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KOWY — Outreach Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+  /* ---------- KOWY brand tokens (kowy.vercel.app) ---------- */
+  :root{
+    --bg:#f6f1e8;        /* cream paper            */
+    --panel:#fffdf8;     /* raised card            */
+    --card:#f1ebdf;      /* input / subtle fill    */
+    --line:#e3dac9;      /* warm hairline          */
+    --line2:#d2c5ae;
+    --ink:#191512;       /* near-black             */
+    --tx:#191512;
+    --dim:#6b625a;       /* muted grey-brown       */
+    --acc:#f16622;       /* KOWY orange            */
+    --acc-d:#b8400e;     /* deep rust              */
+    --ok:#1c9c50;
+    --warn:#b8400e;
+    --bad:#bf3320;
+    --dark:#191512;      /* dark rail, as on site  */
+    --dtx:#f6f2e9;
+    --sb:252px;
+    --r:999px;           /* pill radius            */
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.6 'Inter Tight',system-ui,-apple-system,Segoe UI,sans-serif;
+       letter-spacing:-.006em;display:flex;overflow:hidden;-webkit-text-size-adjust:100%;
+       -webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer;color:inherit}
+  a{color:var(--acc-d)}
+  ::selection{background:#f1662233}
+
+  /* ---------- dark rail ---------- */
+  aside{width:var(--sb);flex:0 0 var(--sb);background:var(--dark);color:var(--dtx);
+        display:flex;flex-direction:column;z-index:40}
+  .brand{padding:20px 18px 15px;border-bottom:1px solid #ffffff14}
+  .brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:-.03em}
+  .brand span{font-size:11px;color:#f6f2e999;letter-spacing:.01em}
+  .newbtn{margin:14px;padding:11px;background:var(--acc);color:var(--ink);border:none;border-radius:var(--r);
+          font-weight:700;font-size:13px;letter-spacing:-.01em;transition:background .15s}
+  .newbtn:hover{background:var(--acc-d);color:#fff}
+  .clist{flex:1;overflow-y:auto;padding:0 10px 14px}
+  .clabel{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#f6f2e980;
+          padding:10px 8px 8px;font-weight:700}
+  .citem{padding:11px 12px;border-radius:12px;margin-bottom:4px;cursor:pointer;
+         border:1px solid transparent;transition:background .12s}
+  .citem:hover{background:#ffffff0d}
+  .citem.on{background:#ffffff12;border-color:var(--acc)}
+  .citem .cn{font-size:13.5px;font-weight:700;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .citem .cm{font-size:11px;color:#f6f2e999;display:flex;justify-content:space-between;gap:6px;margin-top:3px}
+  .citem .pbtag{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:#f6f2e9b3;
+                border:1px solid #ffffff26;border-radius:var(--r);padding:2px 8px;display:inline-block;margin-top:7px}
+  .del{background:none;border:none;color:#f6f2e980;font-size:15px;line-height:1;padding:0 3px}
+  .del:hover{color:#ff8a6b}
+  .bar{width:100%;height:3px;background:#ffffff1f;border-radius:2px;margin-top:7px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--acc);transition:width .25s}
+
+  /* ---------- main ---------- */
+  main{flex:1;overflow-y:auto;padding:26px 30px 90px;min-width:0;-webkit-overflow-scrolling:touch}
+  .topbar{display:none}
+  .empty{max-width:620px;margin:9vh auto;text-align:center}
+  .empty h2{font-size:30px;font-weight:800;letter-spacing:-.035em;margin:0 0 10px;line-height:1.15}
+  .empty p{color:var(--dim);margin:0 0 22px;font-size:15px}
+
+  .drop{border:2px dashed var(--line2);border-radius:18px;padding:38px 22px;text-align:center;
+        background:var(--panel);transition:.15s}
+  .drop.hot{border-color:var(--acc);background:#fdf1e9}
+  .drop p{margin:6px 0;color:var(--dim);font-size:13.5px}
+  .pick{display:inline-block;background:var(--ink);color:var(--dtx);border:none;padding:11px 22px;
+        border-radius:var(--r);font-size:13.5px;font-weight:600;margin-top:8px}
+  .pick:hover{background:#000}
+
+  h3{font-size:11px;text-transform:uppercase;letter-spacing:.11em;color:var(--dim);
+     margin:30px 0 12px;font-weight:700;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  h3 .hint{text-transform:none;letter-spacing:-.005em;font-weight:400;font-size:12px;color:#8d8479}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:13px}
+  label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:5px;font-weight:500}
+  input,select,textarea{width:100%;padding:10px 13px;background:var(--panel);border:1px solid var(--line);
+        border-radius:11px;color:var(--ink);font:inherit;font-size:13.5px;transition:border-color .12s,box-shadow .12s}
+  textarea{min-height:215px;resize:vertical;line-height:1.65}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px #f166221f}
+  input::placeholder{color:#a89e91}
+  .ghost{background:var(--panel);border:1px solid var(--line2);color:var(--ink);padding:9px 17px;
+         border-radius:var(--r);font-size:13px;font-weight:600;transition:.13s}
+  .ghost:hover{border-color:var(--ink);background:#fff}
+  .ghost.on{background:var(--ink);color:var(--dtx);border-color:var(--ink)}
+  .ghost:disabled{opacity:.4;cursor:default}
+
+  .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .tabs button{background:var(--panel);border:1px solid var(--line2);color:var(--dim);
+               padding:8px 18px;font-size:12.5px;font-weight:600;border-radius:var(--r)}
+  .tabs button.on{background:var(--ink);color:var(--dtx);border-color:var(--ink)}
+  .toks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .tok{background:var(--panel);border:1px solid var(--line);color:var(--dim);padding:4px 11px;
+       border-radius:var(--r);font-size:11.5px;font-family:ui-monospace,Menlo,monospace;transition:.12s}
+  .tok:hover{border-color:var(--acc);color:var(--acc-d)}
+  .tok.sp{color:var(--acc-d);border-color:#f1662240;background:#fdf3ec}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .prevbox{background:var(--ink);color:#f6f2e9e6;border-radius:14px;padding:18px 20px;white-space:pre-wrap;
+           font-size:13.5px;line-height:1.65;min-height:215px}
+
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;align-items:center}
+  .pill{background:var(--panel);border:1px solid var(--line);padding:6px 14px;border-radius:var(--r);
+        font-size:12px;color:var(--dim);font-weight:500}
+  .pill b{color:var(--ink);font-weight:700}
+  .lk{background:none;border:none;color:var(--dim);font-size:12px;text-decoration:underline;
+      text-underline-offset:2px;padding:0}
+  .lk:hover{color:var(--acc-d)}
+  .note{padding:13px 16px;border-left:3px solid var(--acc);background:#fdf3ec;border-radius:0 12px 12px 0;
+        font-size:13px;color:#7a4526;margin:16px 0}
+  .note b{color:var(--acc-d)}
+
+  /* ---------- toolbar / filters ---------- */
+  .tool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+  .tool input[type=search]{flex:1;min-width:160px;border-radius:var(--r);padding-left:16px}
+  .tool select{width:auto;min-width:145px;border-radius:var(--r)}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+  .chip{background:var(--panel);border:1px solid var(--line2);color:var(--dim);padding:7px 15px;
+        border-radius:var(--r);font-size:12.5px;font-weight:600;transition:.13s}
+  .chip:hover{border-color:var(--ink);color:var(--ink)}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:var(--ink)}
+  .chip b{color:var(--ink);font-weight:800}
+  .chip.on b{color:var(--ink)}
+  .facets{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:12px 0}
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px}
+  .fcol .fh{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;margin-bottom:8px}
+  .fopt{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;cursor:pointer}
+  .fopt input{width:auto;margin:0;accent-color:var(--acc);box-shadow:none}
+  .fopt span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fopt em{color:var(--dim);font-style:normal;font-size:11.5px}
+
+  /* ---------- table ---------- */
+  .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 16px 8px}
+  table{width:100%;border-collapse:collapse;margin-top:4px}
+  th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);
+     padding:12px 9px;border-bottom:1px solid var(--line);font-weight:700;white-space:nowrap}
+  td{padding:13px 9px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#f6f1e880}
+  tr.done{opacity:.45}
+  .nm{font-weight:700;letter-spacing:-.015em}
+  .sm{font-size:12px;color:var(--dim)}
+  .mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--dim)}
+  .go{display:inline-block;background:var(--acc);color:var(--ink);font-weight:700;padding:9px 17px;
+      border-radius:var(--r);text-decoration:none;font-size:12.5px;white-space:nowrap;text-align:center;
+      transition:background .15s}
+  .go:hover{background:var(--acc-d);color:#fff}
+  .go[aria-disabled="true"]{background:var(--card);color:#a89e91;pointer-events:none}
+  .miss{color:var(--warn);font-size:11.5px}
+  .stsel{padding:6px 10px;font-size:12px;width:auto;min-width:132px;border-radius:var(--r);font-weight:600}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .rlang{display:inline-flex}
+  .rlang button{background:var(--panel);border:1px solid var(--line2);color:var(--dim);
+                padding:5px 11px;font-size:11px;font-weight:700}
+  .rlang button:first-child{border-radius:var(--r) 0 0 var(--r)}
+  .rlang button:last-child{border-radius:0 var(--r) var(--r) 0;border-left:none}
+  .rlang button.on{background:var(--ink);color:var(--dtx);border-color:var(--ink)}
+  .ev{font-size:12px;color:#8a6a3f;margin-top:4px;line-height:1.45}
+
+  /* ---------- queue ---------- */
+  .qwrap{max-width:800px;margin:0 auto}
+  .qcard{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:12px;
+         box-shadow:0 1px 2px #1915120a,0 8px 28px #1915120a}
+  .qhead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+  .qname{font-size:26px;font-weight:800;letter-spacing:-.035em;margin:0 0 5px;line-height:1.15}
+  .qmeta{font-size:13.5px;color:var(--dim)}
+  .qtags{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 0}
+  .tag{font-size:11.5px;padding:4px 12px;border-radius:var(--r);border:1px solid var(--line2);
+       background:var(--bg);color:var(--dim);font-weight:600}
+  .tag.hot{border-color:#f1662259;color:var(--acc-d);background:#fdf3ec}
+  .tag.good{border-color:#1c9c5040;color:#136b37;background:#eef7f1}
+  .qmsg{width:100%;min-height:250px;margin-top:16px;font-size:14px;line-height:1.65;border-radius:14px}
+  .qacts{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+  .qacts .go{padding:15px 26px;font-size:14.5px;flex:1;min-width:200px}
+  .qnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}
+  .qprog{font-size:12.5px;color:var(--dim);font-weight:500}
+  .qlinks{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px}
+  .qlinks a{font-weight:600;text-decoration:none;border-bottom:1px solid #b8400e40}
+  .qlinks a:hover{border-color:var(--acc-d)}
+
+  /* ---------- modal ---------- */
+  .mask{position:fixed;inset:0;background:#19151299;backdrop-filter:blur(3px);z-index:60;
+        display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;
+         max-width:540px;width:100%;max-height:86vh;overflow-y:auto;box-shadow:0 20px 60px #19151233}
+  .modal h4{margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.03em}
+  .modal p{color:var(--dim);font-size:13px;margin:0 0 16px}
+  .modal code{background:var(--card);padding:1px 6px;border-radius:5px;font-size:12px}
+
+  .scrim{display:none}
+  /* ---------- responsive ---------- */
+  @media(max-width:900px){ .split{grid-template-columns:1fr} }
+  @media(max-width:820px){
+    body{flex-direction:column}
+    aside{position:fixed;top:0;bottom:0;left:0;width:82vw;max-width:300px;flex:none;
+          transform:translateX(-102%);box-shadow:0 0 50px #19151259}
+    /* transition only after first paint, otherwise the drawer slides out on every load */
+    body.ready aside{transition:transform .2s ease}
+    body.nav aside{transform:none}
+    body.nav .scrim{display:block;position:fixed;inset:0;background:#19151259;z-index:35}
+    .topbar{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--dark);color:var(--dtx);
+            position:sticky;top:0;z-index:30;flex:0 0 auto}
+    .topbar .burger{background:#ffffff14;border:1px solid #ffffff26;color:var(--dtx);
+                    border-radius:10px;padding:7px 12px;font-size:15px;line-height:1}
+    .topbar .tt{font-size:14px;font-weight:700;letter-spacing:-.02em;overflow:hidden;
+                text-overflow:ellipsis;white-space:nowrap;flex:1}
+    main{padding:16px 14px 100px}
+    .row{grid-template-columns:1fr}
+    .tool input[type=search]{min-width:0;flex:1 1 100%}
+    .tool select,.tool .ghost{flex:1}
+    .empty h2{font-size:24px}
+    /* table -> cards */
+    .tablewrap{background:none;border:none;border-radius:0;padding:0;overflow:visible}
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tr{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:11px}
+    tbody tr:hover{background:var(--panel)}
+    td{border:none;padding:5px 0}
+    tbody tr:last-child td{border-bottom:none}
+    td.act .go{display:block;padding:14px}
+    .stsel{width:100%;min-width:0}
+    /* primary action gets the full row; skip/discard sit underneath */
+    .qacts .go{flex:1 1 100%;min-width:0}
+    .qacts .ghost{flex:1}
+    .qcard{padding:18px;border-radius:16px}
+    .qname{font-size:21px}
+    .qmsg{min-height:220px}
+  }
+  @media(min-width:821px){ .topbar{display:none!important} }
+</style>
+</head>
+<body>
+
+<div class="scrim" id="scrim"></div>
+
+<aside id="aside">
+  <div class="brand">
+    <div><h1>KOWY Outreach</h1><span>consola click-to-chat</span></div>
+  </div>
+  <button class="newbtn" id="new-camp">+ Nueva campaña</button>
+  <div class="clist"><div class="clabel">Campañas</div><div id="clist"></div></div>
+</aside>
+
+<div style="flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden">
+  <div class="topbar">
+    <button class="burger" id="burger" aria-label="Menú">☰</button>
+    <div class="tt" id="tt">KOWY Outreach</div>
+  </div>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ============================================================
+   KOWY Outreach Console v3
+   - Playbooks: the console detects what KIND of list you imported
+     and adapts columns, segments, tokens and copy to it.
+   - Any CSV works. Unknown shapes fall back to the generic playbook.
+   ============================================================ */
+
+/* ---------- utils ---------- */
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const norm = h => h.trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const digits = s => String(s||'').replace(/[^0-9]/g,'');
+const firstName = n => (n||'').trim().split(/\s+/)[0]||'';
+/* local date, not toISOString() — UTC would roll the daily counter over at 6pm in Costa Rica */
+const today = () => { const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+function hash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36); }
+/* "no", "0" and blanks read as false so {?gbp_sin_reclamar} works without "=SI" */
+const FALSY = new Set(['','0','no','n','false','none','null','-','—']);
+const truthy = v => !FALSY.has(String(v==null?'':v).trim().toLowerCase());
+const hasPhone = (r,c) => !!digits(r[(c||{}).phoneCol]||'');
+
+/* ---------- csv ---------- */
+function parseCSV(text){
+  if(text.charCodeAt(0)===0xFEFF) text = text.slice(1);
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=''; }
+    else if(c==='\n'){ row.push(f); f=''; rows.push(row); row=[]; }
+    else if(c!=='\r') f+=c;
+  }
+  if(f!==''||row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r=>r.some(c=>c.trim()!==''));
+}
+const csvCell = v => `"${String(v==null?'':v).replace(/"/g,'""')}"`;
+function download(name, text){
+  const b=new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function findCol(headers, cands){
+  for(const c of cands){ const h=headers.find(x=>x===c); if(h) return h; }
+  for(const c of cands){ const h=headers.find(x=>x.includes(c)); if(h) return h; }
+  return null;
+}
+
+/* ============================================================
+   PLAYBOOKS
+   sig     : headers that identify this kind of list (detection score)
+   name/phone: candidate columns, best match wins
+   sub     : the grey line under the business/person name
+   vars    : campaign-level fields this playbook's copy uses
+   segments: one-click filters, first one is the default
+   ============================================================ */
+const PLAYBOOKS = {
+
+  localbiz: {
+    label:'Negocios locales — Web / SEO / Google Business',
+    short:'Negocios locales',
+    sig:['grupo','gbp_sin_reclamar','negocio','estado_web','evidencia','categoria_google','sitio_actual','num_resenas'],
+    name:['negocio','nombre_negocio','business','title','nombre'],
+    phone:['whatsapp','telefono','phone','celular'],
+    sub:r=>[r.categoria_google||r.vertical, r.ciudad, r.zona].filter(Boolean).join(' · '),
+    vars:[
+      {k:'mi_nombre',   l:'Tu nombre — {mi_nombre}',        d:'Luciano'},
+      {k:'mi_empresa',  l:'Tu empresa — {mi_empresa}',      d:'KOWY'},
+      {k:'link_ejemplo',l:'Link de ejemplo — {link_ejemplo}',d:''}
+    ],
+    segments:[
+      /* "Oro" and the working segments require a reachable number — a lead you
+         cannot call is not a lead. "Todo" stays unfiltered on purpose. */
+      {l:'Prospectos',       f:(r,c)=>!/^F/.test(r.grupo||'') && hasPhone(r,c) },
+      {l:'🔥 Oro',           f:(r,c)=>r.estado_web==='SIN SITIO WEB' && truthy(r.gbp_sin_reclamar) && hasPhone(r,c) },
+      {l:'Sin sitio web',    f:(r,c)=>r.estado_web==='SIN SITIO WEB' && hasPhone(r,c) },
+      {l:'Solo redes',       f:(r,c)=>r.estado_web==='Solo redes sociales' && hasPhone(r,c) },
+      {l:'Sitio roto/viejo', f:(r,c)=>r.estado_web==='Sitio desactualizado' && hasPhone(r,c) },
+      {l:'GBP sin reclamar', f:(r,c)=>truthy(r.gbp_sin_reclamar) && hasPhone(r,c) },
+      {l:'Nunca contactados',f:(r,c)=>!truthy(r.ya_en_lista_top30) && !/^F/.test(r.grupo||'') && hasPhone(r,c) },
+      {l:'Sin teléfono',     f:(r,c)=>!hasPhone(r,c) },
+      {l:'Todo',             f:()=>true }
+    ],
+    tplES:
+`{?posible_dueno}Hola {posible_dueno}, buenas 👋{|}Hola, buenas 👋{/}
+
+Le escribo de {mi_empresa}, mi nombre es {mi_nombre}.
+
+Vi el perfil de {negocio} en Google Maps{?num_resenas} — {num_resenas} reseñas con {rating_google}★, se nota que la gente los recomienda{/}.
+
+{?gbp_sin_reclamar}Noté algo importante: su perfil de Google NO está reclamado. Eso significa que cualquiera puede cambiarles el horario, el teléfono o hasta la dirección, y ustedes no ven las estadísticas de cuánta gente los busca cada mes.{/}
+{?estado_web=SIN SITIO WEB}Y no les aparece ningún sitio web. Toda esa gente que los encuentra en Google no tiene a dónde ir a ver servicios, precios ni reservar — y termina llamando a otro.{/}
+{?estado_web=Solo redes sociales}Vi que solo manejan redes sociales. El detalle es que quien busca en Google "{vertical|su servicio} en {ciudad}" no los encuentra, porque las redes no compiten en esas búsquedas.{/}
+{?estado_web=Sitio desactualizado}Le di una revisada a su sitio y encontré esto: {evidencia|varios problemas técnicos que lo están frenando en Google}.{/}
+{?estado_web=Solo OTA/agregador}Hoy sus reservas pasan por plataformas que les cobran entre 15% y 20% de comisión, y no tienen un canal directo propio.{/}
+
+Nosotros hacemos justo eso: sitio web propio, perfil de Google optimizado y que aparezcan de primeros cuando alguien busca en {ciudad|su zona}.
+
+¿Le mando un ejemplo rápido para que lo vea? {link_ejemplo}`,
+    tplEN:
+`{?posible_dueno}Hi {posible_dueno}, good morning 👋{|}Hi there 👋{/}
+
+I'm {mi_nombre} from {mi_empresa}.
+
+I came across {negocio} on Google Maps{?num_resenas} — {num_resenas} reviews at {rating_google}★, clearly people recommend you{/}.
+
+{?gbp_sin_reclamar}One thing stood out: your Google Business Profile isn't claimed. Anyone can edit your hours, phone or address, and you don't get to see how many people search for you each month.{/}
+{?estado_web=SIN SITIO WEB}There's also no website listed. Everyone who finds you on Google has nowhere to go to check services, prices or book — so they call someone else.{/}
+{?estado_web=Sitio desactualizado}I took a look at your site and found this: {evidencia|several technical issues holding it back on Google}.{/}
+
+That's exactly what we do: a proper website, an optimised Google profile, and ranking first when someone searches in {ciudad|your area}.
+
+Want me to send a quick example? {link_ejemplo}`
+  },
+
+  realtor3d: {
+    label:'Inmobiliarias / agentes — Tours 3D',
+    short:'Tours 3D',
+    sig:['agency','profile_url','role_or_area','number_type','area_basis','property','confidence'],
+    name:['name','nombre','agent','contact','full_name'],
+    phone:['whatsapp_e164','whatsapp','phone','telefono','celular','movil','number','tel'],
+    sub:r=>[r.agency, r.area||r.role_or_area].filter(Boolean).join(' · '),
+    vars:[
+      {k:'mi_nombre',  l:'Tu nombre — {mi_nombre}',   d:'Luciano'},
+      {k:'mi_empresa', l:'Tu empresa — {mi_empresa}', d:'KOWY'},
+      {k:'demo_link',  l:'Link del demo — {demo_link}', d:'https://my.matterport.com/show/?m=mGmZhfLmhS3'},
+      {k:'free_tours', l:'Tours gratis — {free_tours}', d:'1'}
+    ],
+    segments:[
+      {l:'Todos',      f:()=>true },
+      {l:'Con email',  f:r=>!!r.email },
+      {l:'Confirmados',f:r=>/confirm/i.test(r.confidence||'') }
+    ],
+    tplES:
+`Hola {first_name}, un gusto, soy {mi_nombre}, de {mi_empresa}.
+
+Una pregunta rápida: ¿cuántos de sus compradores están fuera de Costa Rica y no pueden venir a una visita? O ¿cuánto tiempo gasta en enseñar un listing una y otra vez?
+
+Creamos recorridos 3D donde el comprador camina la propiedad desde su celular, como si estuviera parado adentro. En la práctica: compradores internacionales decidiendo sin viajar, y una herramienta que ningún otro agente en {area|Costa Rica} ofrece para ganar exclusivas. Véalo usted mismo, tarda 20 segundos: {demo_link}`,
+    tplEN:
+`Hi {first_name}, good to meet you — I'm {mi_nombre}, from {mi_empresa}.
+
+Quick question: how many of your buyers are outside Costa Rica and can't fly in for a showing? Or how much time do you spend showing the same listing over and over?
+
+We create 3D tours where a buyer walks through the property from their phone, as if they were standing inside it. In practice: international buyers making decisions without flying in, and a tool no other agent in {area|Costa Rica} offers to win listings. See for yourself, takes 20 seconds: {demo_link}`
+  },
+
+  generic: {
+    label:'Genérico — cualquier CSV',
+    short:'Genérico',
+    sig:[],
+    name:['name','nombre','negocio','business','contact','title','full_name','agent'],
+    phone:['whatsapp_e164','whatsapp','phone','telefono','celular','movil','number','tel'],
+    sub:r=>[r.categoria_google,r.category,r.categoria,r.agency,r.ciudad,r.city,r.area].filter(Boolean).slice(0,2).join(' · '),
+    vars:[
+      {k:'mi_nombre', l:'Tu nombre — {mi_nombre}',   d:'Luciano'},
+      {k:'mi_empresa',l:'Tu empresa — {mi_empresa}', d:'KOWY'}
+    ],
+    segments:[{l:'Todos', f:()=>true}],
+    tplES:`Hola {first_name|buenas} 👋
+
+Le escribo de {mi_empresa}.
+
+— {mi_nombre}`,
+    tplEN:`Hi {first_name|there} 👋
+
+I'm reaching out from {mi_empresa}.
+
+— {mi_nombre}`
+  }
+};
+
+function detectPlaybook(headers){
+  let best='generic', bestScore=0;
+  for(const [id,p] of Object.entries(PLAYBOOKS)){
+    if(!p.sig.length) continue;
+    const score = p.sig.filter(s=>headers.includes(s)).length / p.sig.length;
+    if(score>bestScore){ bestScore=score; best=id; }
+  }
+  return bestScore>=0.4 ? best : 'generic';   /* needs a real match, not one stray column */
+}
+
+/* ---------- statuses ---------- */
+/* colours tuned for the cream background, accent = KOWY orange */
+const STATUS = [
+  {k:'nuevo',      l:'Sin contactar', c:'#a89e91'},
+  {k:'enviado',    l:'Enviado',       c:'#1c9c50'},
+  {k:'respondio',  l:'Respondió',     c:'#2d72c9'},
+  {k:'interesado', l:'Interesado',    c:'#f16622'},
+  {k:'cliente',    l:'Cliente 🎉',    c:'#6d3bd1'},
+  {k:'descartado', l:'Descartado',    c:'#bf3320'}
+];
+const stMeta = k => STATUS.find(s=>s.k===k) || STATUS[0];
+const isDone = k => k==='enviado'||k==='cliente'||k==='descartado';
+
+/* ---------- storage ---------- */
+let MEM=null;
+function load(){
+  try{
+    const v3 = localStorage.getItem('kowy_v3');
+    if(v3) return JSON.parse(v3);
+    const v2 = localStorage.getItem('kowy_v2');
+    if(v2) return migrate(JSON.parse(v2));
+  }catch(e){}
+  return {camps:{},active:null};
+}
+function save(d){ try{ localStorage.setItem('kowy_v3', JSON.stringify(d)); }catch(e){ MEM=d; } }
+
+/* v2 campaigns keyed "sent" by array index — rebuild it against stable row ids */
+function migrate(old){
+  const out={camps:{},active:old.active||null};
+  for(const [id,c] of Object.entries(old.camps||{})){
+    const pb = detectPlaybook(c.headers||[]);
+    const nc = {
+      id, name:c.name, created:c.created||today(), pb,
+      headers:c.headers||[], contacts:c.contacts||[],
+      phoneCol:c.phoneCol, nameCol:c.nameCol || findCol(c.headers||[], PLAYBOOKS[pb].name),
+      tplES:c.tplES||PLAYBOOKS[pb].tplES, tplEN:c.tplEN||PLAYBOOKS[pb].tplEN,
+      vars:{ mi_nombre:'Luciano', mi_empresa:'KOWY', demo_link:c.demo||'', free_tours:c.freeTours||'1' },
+      defLang:c.defLang||'es', tab:c.tab||'es', view:'tabla', seg:0, sel:0,
+      st:{}, notes:{}, msgOv:{}, langOverride:c.langOverride||{}, facets:{}, q:'', sort:'', cap:40, log:{}
+    };
+    Object.entries(c.sent||{}).forEach(([i,v])=>{
+      const r = nc.contacts[+i];
+      if(v && r) nc.st[rowId(r,nc)] = 'enviado';
+    });
+    out.camps[id]=nc;
+  }
+  return out;
+}
+let DB = load();
+
+/* ---------- stable row identity ----------
+   Google place id > phone > hash of name+city.  Survives re-upload,
+   re-sorting and filtering, so "enviado" marks never drift onto the
+   wrong business the way index keys did. */
+function rowId(r,c){
+  const g = String(r.google_maps||r.url||'').match(/query_place_id=([\w-]+)/);
+  if(g) return 'g'+g[1];
+  const p = digits(r[c.phoneCol]||'');
+  if(p) return 'p'+p;
+  return 'h'+hash((r[c.nameCol]||'')+'|'+(r.ciudad||r.city||r.area||''));
+}
+const stOf = (r,c) => (c.st||{})[rowId(r,c)] || 'nuevo';
+
+/* ============================================================
+   TEMPLATE ENGINE
+   {col}                     value, row is flagged incomplete if empty
+   {col|texto por defecto}   value, or the fallback — never flagged
+   {?col}A{|}B{/}            A when col has a real value, else B
+   {?col=valor}A{/}          A only when col equals valor
+   (conditionals do not nest)
+   ============================================================ */
+const COND_SRC = '\\{\\?(\\w+)(?:\\s*=\\s*([^}]*?))?\\}([\\s\\S]*?)(?:\\{\\|\\}([\\s\\S]*?))?\\{\\/\\}';
+
+function resolve(key,row,c){
+  const k=key.toLowerCase();
+  if(k==='first_name')   return firstName(row[c.nameCol]||'');
+  if(k==='fecha')        return new Date().toLocaleDateString('es-CR');
+  if(k==='tours_phrase'){ const n=String((c.vars||{}).free_tours||'').trim(); return n?(n==='1'?'1 tour':n+' tours'):''; }
+  if(c.vars && k in c.vars) return c.vars[k];
+  return row[k];
+}
+
+function renderTpl(tpl,row,c){
+  const miss=[], missVars=[];
+  let s=String(tpl||'');
+  for(let pass=0;pass<4;pass++){
+    const before=s;
+    s = s.replace(new RegExp(COND_SRC,'g'),(m,key,eq,a,b)=>{
+      const v = resolve(key,row,c);
+      const hit = (eq!=null && eq!==undefined)
+        ? String(v==null?'':v).trim().toLowerCase() === String(eq).trim().toLowerCase()
+        : truthy(v);
+      return hit ? a : (b||'');
+    });
+    if(s===before) break;
+  }
+  s = s.replace(/\{([a-z0-9_]+)(?:\|([^}]*))?\}/gi,(m,k,fb)=>{
+    const key=k.toLowerCase();
+    let v = resolve(key,row,c);
+    v = (v==null?'':String(v)).trim();
+    if(!v){
+      if(fb!==undefined) return fb;
+      /* an unfilled campaign variable is a settings problem you fix once —
+         it must not mark every single row as "incomplete" */
+      if(c.vars && (key in c.vars || key==='tours_phrase')) missVars.push(key);
+      else miss.push(key);
+      return '';
+    }
+    return v;
+  });
+  s = s.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+  return {out:s, miss:[...new Set(miss)], missVars:[...new Set(missVars)]};
+}
+/* campaign variables used bare (no |fallback) in the active templates but left blank */
+function emptyVars(c){
+  const used=new Set();
+  [c.tplES,c.tplEN].forEach(t=>String(t||'').replace(/\{([a-z0-9_]+)\}/gi,(m,k)=>{ used.add(k.toLowerCase()); return m; }));
+  return Object.keys(c.vars||{}).filter(k=>used.has(k) && !String(c.vars[k]||'').trim());
+}
+function langFor(row,c,id){
+  const ov=(c.langOverride||{})[id];
+  if(ov) return ov==='en'?'en':'es';
+  return String(row.lang||row.idioma||c.defLang||'es').toLowerCase().startsWith('en')?'en':'es';
+}
+function msgFor(row,c,id){
+  const ov=(c.msgOv||{})[id];
+  if(ov!=null) return {out:ov, miss:[], missVars:[]};
+  return renderTpl(langFor(row,c,id)==='en'?c.tplEN:c.tplES, row, c);
+}
+const previewFor = (row,c) => renderTpl(c.tab==='en'?c.tplEN:c.tplES, row, c);
+
+/* ---------- ingest ---------- */
+function readCSV(text){
+  const rows=parseCSV(text);
+  if(rows.length<2) return null;
+  const headers=rows[0].map(norm);
+  const contacts=rows.slice(1).map(r=>{ const o={}; headers.forEach((h,i)=>o[h]=(r[i]||'').trim()); return o; });
+  return {headers,contacts};
+}
+function ingest(text, filename){
+  const d=readCSV(text);
+  if(!d) return alert('Ese CSV no tiene filas de datos.');
+  const pb = detectPlaybook(d.headers);
+  const P  = PLAYBOOKS[pb];
+  const phoneCol = findCol(d.headers,P.phone) || findCol(d.headers,PLAYBOOKS.generic.phone);
+  if(!phoneCol) return alert('No encontré una columna de teléfono. Agregue una columna "whatsapp" o "telefono".');
+  const nameCol = findCol(d.headers,P.name) || findCol(d.headers,PLAYBOOKS.generic.name) || d.headers[0];
+  const vars={}; P.vars.forEach(v=>vars[v.k]=v.d);
+  const id='c'+Date.now();
+  DB.camps[id]={ id, name:filename.replace(/\.csv$/i,'')||'Campaña', created:today(), pb,
+    headers:d.headers, contacts:d.contacts, phoneCol, nameCol,
+    tplES:P.tplES, tplEN:P.tplEN, vars, defLang:'es', tab:'es',
+    view: window.innerWidth<820 ? 'cola' : 'tabla',
+    seg:0, sel:0, st:{}, notes:{}, msgOv:{}, langOverride:{}, facets:{}, q:'', sort:'', cap:40, log:{} };
+  DB.active=id; save(DB); draw();
+}
+function applyPlaybook(c, pb, alsoCopy){
+  const P=PLAYBOOKS[pb]; c.pb=pb;
+  c.nameCol  = findCol(c.headers,P.name)  || c.nameCol;
+  c.phoneCol = findCol(c.headers,P.phone) || c.phoneCol;
+  c.vars = c.vars||{}; P.vars.forEach(v=>{ if(!(v.k in c.vars)) c.vars[v.k]=v.d; });
+  c.seg=0; c.facets={};
+  if(alsoCopy){ c.tplES=P.tplES; c.tplEN=P.tplEN; c.msgOv={}; }
+}
+
+/* ============================================================
+   FILTERING — segments (playbook) + auto-facets (data-driven)
+   Any column with 2..15 distinct values becomes a filter group.
+   ============================================================ */
+const NEVER_FACET = new Set(['negocio','name','nombre','telefono','whatsapp','whatsapp_e164','email','evidencia',
+  'sitio_actual','google_maps','facebook','instagram','profile_url','url','score','n_en_grupo','rating_google',
+  'num_resenas','gancho_venta','prioridad','ciudad','city','categoria_google']);
+
+function facetsOf(c){
+  const out=[];
+  for(const h of c.headers){
+    if(NEVER_FACET.has(h)) continue;
+    const counts=new Map();
+    for(const r of c.contacts){ const v=(r[h]||'').trim(); if(v) counts.set(v,(counts.get(v)||0)+1); }
+    if(counts.size>=2 && counts.size<=15 && counts.size < c.contacts.length*0.6)
+      out.push({col:h, opts:[...counts.entries()].sort((a,b)=>b[1]-a[1])});
+  }
+  return out;
+}
+function filtered(c){
+  const P=PLAYBOOKS[c.pb]||PLAYBOOKS.generic;
+  const seg=P.segments[c.seg]||P.segments[0];
+  const q=(c.q||'').trim().toLowerCase();
+  let rows=c.contacts.filter(r=>{
+    if(seg && !seg.f(r,c)) return false;
+    for(const [col,vals] of Object.entries(c.facets||{})){
+      if(vals && vals.length && !vals.includes((r[col]||'').trim())) return false;
+    }
+    if(q && !c.headers.some(h=>String(r[h]||'').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const s=c.sort;
+  if(s){
+    const [col,dir]=s.split(':');
+    const num = rows.every(r=>!r[col] || !isNaN(parseFloat(r[col])));
+    rows=[...rows].sort((a,b)=>{
+      const x=num?parseFloat(a[col]||0):String(a[col]||''), y=num?parseFloat(b[col]||0):String(b[col]||'');
+      return (x<y?-1:x>y?1:0)*(dir==='asc'?1:-1);
+    });
+  }
+  return rows;
+}
+const sentToday = c => (c.log||{})[today()]||0;
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function draw(){
+  DB = MEM || DB;
+  const ids=Object.keys(DB.camps);
+  document.getElementById('clist').innerHTML = ids.length ? ids.map(id=>{
+    const c=DB.camps[id], n=c.contacts.length;
+    const done=c.contacts.filter(r=>isDone(stOf(r,c))).length;
+    const P=PLAYBOOKS[c.pb]||PLAYBOOKS.generic;
+    return `<div class="citem ${id===DB.active?'on':''}" data-open="${id}">
+      <div class="cn">${esc(c.name)}</div>
+      <div class="cm"><span>${done}/${n} trabajados</span><span>${c.created} <button class="del" data-del="${id}" title="Borrar">×</button></span></div>
+      <div class="bar"><i style="width:${n?Math.round(done/n*100):0}%"></i></div>
+      <span class="pbtag">${esc(P.short)}</span></div>`;
+  }).join('') : `<div class="sm" style="padding:6px 10px">Ninguna todavía.</div>`;
+
+  const c=DB.camps[DB.active];
+  const main=document.getElementById('main');
+  document.getElementById('tt').textContent = c ? c.name : 'KOWY Outreach';
+
+  if(!c){
+    main.innerHTML=`<div class="empty"><h2>Empiece una campaña</h2>
+      <p>Suelte cualquier CSV. La consola detecta qué tipo de lista es y ajusta las columnas,
+         los filtros y el mensaje sola. Cada columna se vuelve un token.</p>${dropHTML()}
+      <div class="sm" style="margin-top:18px">Reconoce: ${Object.values(PLAYBOOKS).map(p=>esc(p.short)).join(' · ')}</div>
+      </div>`;
+    return wire();
+  }
+
+  const P=PLAYBOOKS[c.pb]||PLAYBOOKS.generic;
+  const rows=filtered(c);
+  main.innerHTML = head(c,P) + settings(c,P) + editor(c,rows) + toolbar(c,P,rows) +
+                   (c.view==='cola' ? queue(c,rows) : table(c,rows));
+  wire();
+}
+
+function head(c,P){
+  return `<div class="row" style="grid-template-columns:1fr auto;align-items:end;gap:10px">
+    <div><label>Nombre de la campaña</label><input id="f-name" value="${esc(c.name)}"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="ghost" id="replace">Reemplazar CSV</button>
+      <button class="ghost" id="splitbtn">Dividir lista</button>
+      <button class="ghost" id="export">Exportar</button>
+    </div></div>`;
+}
+
+function settings(c,P){
+  const varInputs = P.vars.map(v=>
+    `<div><label>${esc(v.l)}</label><input class="v-in" data-var="${v.k}" value="${esc((c.vars||{})[v.k]||'')}"></div>`).join('');
+  return `<h3>Tipo de lista <span class="hint">qué playbook usa esta campaña</span></h3>
+    <div class="row">
+      <div><label>Playbook</label><select id="f-pb">${Object.entries(PLAYBOOKS).map(([k,p])=>
+        `<option value="${k}"${c.pb===k?' selected':''}>${esc(p.label)}</option>`).join('')}</select></div>
+      <div><label>Columna del nombre</label><select id="f-namecol">${c.headers.map(h=>
+        `<option value="${h}"${c.nameCol===h?' selected':''}>${esc(h)}</option>`).join('')}</select></div>
+      <div><label>Columna del teléfono</label><select id="f-phonecol">${c.headers.map(h=>
+        `<option value="${h}"${c.phoneCol===h?' selected':''}>${esc(h)}</option>`).join('')}</select></div>
+    </div>
+    <h3>Variables de la campaña</h3>
+    <div class="row">${varInputs}
+      <div><label>Idioma por defecto</label><select id="f-lang">
+        <option value="es"${c.defLang==='es'?' selected':''}>Español</option>
+        <option value="en"${c.defLang==='en'?' selected':''}>English</option></select></div>
+      <div><label>Límite diario — WhatsApp bloquea si abusa</label><input id="f-cap" type="number" min="0" value="${esc(c.cap??40)}"></div>
+    </div>
+    ${(()=>{ const ev=emptyVars(c); return ev.length?`<div class="note">Le falta llenar
+      ${ev.map(v=>`<b>{${esc(v)}}</b>`).join(', ')} — se usa en el mensaje y saldría en blanco en los
+      ${c.contacts.length} contactos. Llénelo una vez arriba y queda listo para toda la campaña.</div>`:''; })()}`;
+}
+
+function editor(c,rows){
+  const cur = rows[Math.min(c.sel|0, rows.length-1)] || rows[0] || c.contacts[0];
+  const tokens = ['first_name','fecha',...Object.keys(c.vars||{})];
+  const pv = cur ? previewFor(cur,c) : null;
+  return `<h3>Mensaje <span class="hint">{campo} · {campo|alternativa} · {?campo}sí{|}no{/}</span></h3>
+    <div class="tabs">
+      <button data-tab="es" class="${c.tab!=='en'?'on':''}">Español</button>
+      <button data-tab="en" class="${c.tab==='en'?'on':''}">English</button></div>
+    <div class="sm">Clic en un token para insertarlo. Los verdes vienen de su CSV, los dorados son de la campaña.</div>
+    <div class="toks">${tokens.map(t=>`<button class="tok sp" data-tok="${t}">{${t}}</button>`).join('')}
+      ${c.headers.map(t=>`<button class="tok" data-tok="${t}">{${t}}</button>`).join('')}</div>
+    <div class="split">
+      <div><textarea id="f-tpl">${esc(c.tab==='en'?c.tplEN:c.tplES)}</textarea></div>
+      <div><div class="sm" style="margin-bottom:6px">Vista previa · ${cur?esc(cur[c.nameCol]||'fila 1'):'—'}</div>
+        <div class="prevbox">${pv?esc(pv.out):'Sin contactos.'}</div>
+        ${pv&&pv.miss.length?`<div class="miss" style="margin-top:6px">Esta fila no resuelve: ${pv.miss.join(', ')} — use <code>{campo|alternativa}</code> para darle un valor por defecto.</div>`:''}
+      </div></div>`;
+}
+
+function toolbar(c,P,rows){
+  const facets=facetsOf(c);
+  const counts=STATUS.map(s=>[s,c.contacts.filter(r=>stOf(r,c)===s.k).length]).filter(([s,n])=>n>0||s.k==='nuevo');
+  const cap=+c.cap||0, st=sentToday(c);
+  return `<h3>Lista <span class="hint">${rows.length} de ${c.contacts.length} filas</span></h3>
+    <div class="chips">${P.segments.map((s,i)=>{
+      const n=c.contacts.filter(r=>s.f(r,c)).length;
+      return `<button class="chip ${i===c.seg?'on':''}" data-seg="${i}">${esc(s.l)} <b>${n}</b></button>`;}).join('')}</div>
+    <div class="tool">
+      <button class="ghost ${c.view!=='cola'?'on':''}" data-view="tabla">Tabla</button>
+      <button class="ghost ${c.view==='cola'?'on':''}" data-view="cola">Cola</button>
+      <input type="search" id="f-q" placeholder="Buscar negocio, ciudad, categoría…" value="${esc(c.q||'')}">
+      <select id="f-sort"><option value="">Orden del archivo</option>${
+        c.headers.filter(h=>['score','num_resenas','rating_google','negocio','name','ciudad','n_en_grupo'].includes(h))
+          .flatMap(h=>[`<option value="${h}:desc"${c.sort===h+':desc'?' selected':''}>${esc(h)} ↓</option>`,
+                       `<option value="${h}:asc"${c.sort===h+':asc'?' selected':''}>${esc(h)} ↑</option>`]).join('')}</select>
+      ${facets.length?`<button class="ghost" id="togfac">Filtros ${Object.values(c.facets||{}).flat().length?'('+Object.values(c.facets).flat().length+')':''}</button>`:''}
+    </div>
+    ${c.showFac&&facets.length?`<div class="facets"><div class="fgrid">${facets.map(f=>`
+      <div class="fcol"><div class="fh">${esc(f.col)}</div>${f.opts.map(([v,n])=>`
+        <label class="fopt"><input type="checkbox" data-facet="${esc(f.col)}" value="${esc(v)}"
+          ${((c.facets||{})[f.col]||[]).includes(v)?'checked':''}><span>${esc(v)}</span><em>${n}</em></label>`).join('')}
+      </div>`).join('')}</div>
+      <button class="lk" id="clrfac" style="margin-top:10px">limpiar filtros</button></div>`:''}
+    <div class="stats">
+      ${counts.map(([s,n])=>`<span class="pill"><span class="dot" style="background:${s.c}"></span><b>${n}</b> ${esc(s.l)}</span>`).join('')}
+      ${cap?`<span class="pill" style="${st>=cap?'border-color:var(--bad);color:var(--bad)':''}"><b>${st}</b>/${cap} hoy</span>`:''}
+      <button class="lk" id="clear-sent">reiniciar estados</button>
+    </div>`;
+}
+
+function table(c,rows){
+  if(!rows.length) return `<div class="note">Ningún contacto pasa los filtros actuales.</div>`;
+  return `<div class="tablewrap"><table><thead><tr>
+      <th style="width:150px">Estado</th><th>Contacto</th><th>Mensaje</th>
+      <th style="width:86px">Idioma</th><th style="width:140px"></th></tr></thead><tbody>
+    ${rows.map(r=>{
+      const id=rowId(r,c), s=stOf(r,c), m=msgFor(r,c,id), meta=stMeta(s);
+      const lang=langFor(r,c,id), phone=digits(r[c.phoneCol]||'');
+      const ok=!m.miss.length && !!phone;
+      const href= ok ? `https://wa.me/${phone}?text=${encodeURIComponent(m.out)}` : '#';
+      const sub=(PLAYBOOKS[c.pb]||PLAYBOOKS.generic).sub(r)||'';
+      return `<tr class="${isDone(s)?'done':''}">
+        <td><select class="stsel" data-st="${id}">${STATUS.map(x=>
+              `<option value="${x.k}"${x.k===s?' selected':''}>${esc(x.l)}</option>`).join('')}</select></td>
+        <td><div class="nm"><span class="dot" style="background:${meta.c}"></span>${esc(r[c.nameCol]||'(sin nombre)')}</div>
+            <div class="sm">${esc(sub)}</div>
+            <div class="mono">${esc(r[c.phoneCol]||'sin teléfono')}</div>
+            ${r.evidencia?`<div class="ev">${esc(r.evidencia)}</div>`:''}</td>
+        <td>${ok?`<span class="sm">Listo</span>`:(!phone?`<span class="miss">sin teléfono</span>`
+              :`<span class="miss">falta: ${m.miss.join(', ')}</span>`)}
+            <div><button class="lk" data-peek="${esc(id)}">ver en cola</button></div></td>
+        <td><div class="rlang">
+              <button data-rlang="es" data-id="${esc(id)}" class="${lang==='es'?'on':''}">ES</button>
+              <button data-rlang="en" data-id="${esc(id)}" class="${lang==='en'?'on':''}">EN</button></div></td>
+        <td class="act"><a class="go" href="${href}" target="_blank" rel="noopener"
+             data-send="${esc(id)}" aria-disabled="${ok?'false':'true'}">WhatsApp</a></td>
+      </tr>`;}).join('')}
+    </tbody></table></div>`;
+}
+
+function queue(c,rows){
+  if(!rows.length) return `<div class="note">Ningún contacto pasa los filtros actuales.</div>`;
+  const i=Math.max(0,Math.min(c.sel|0,rows.length-1));
+  const r=rows[i], id=rowId(r,c), s=stOf(r,c), m=msgFor(r,c,id);
+  const phone=digits(r[c.phoneCol]||'');
+  const ok=!m.miss.length && !!phone;
+  const href= ok ? `https://wa.me/${phone}?text=${encodeURIComponent(m.out)}` : '#';
+  const P=PLAYBOOKS[c.pb]||PLAYBOOKS.generic;
+  const cap=+c.cap||0, st=sentToday(c);
+  const tags=[];
+  if(truthy(r.gbp_sin_reclamar)) tags.push(['hot','GBP sin reclamar']);
+  if(r.estado_web) tags.push([r.estado_web==='SIN SITIO WEB'?'hot':'', r.estado_web]);
+  if(r.num_resenas) tags.push(['good',`${r.num_resenas} reseñas · ${r.rating_google||'?'}★`]);
+  if(truthy(r.ya_en_lista_top30)) tags.push(['','ya estaba en el top-30']);
+  if(r.asignado) tags.push(['',`asignado: ${r.asignado}`]);
+
+  return `<div class="qwrap">
+    ${cap&&st>=cap?`<div class="note">Ya envió ${st} mensajes hoy. WhatsApp empieza a bloquear números que mandan muchos chats nuevos seguidos — mejor siga mañana.</div>`:''}
+    <div class="qcard">
+      <div class="qhead">
+        <div style="min-width:0">
+          <h2 class="qname">${esc(r[c.nameCol]||'(sin nombre)')}</h2>
+          <div class="qmeta">${esc(P.sub(r)||'')}</div>
+          <div class="mono" style="margin-top:4px">${esc(r[c.phoneCol]||'sin teléfono')}</div>
+        </div>
+        <select class="stsel" data-st="${esc(id)}" style="min-width:140px">${STATUS.map(x=>
+          `<option value="${x.k}"${x.k===s?' selected':''}>${esc(x.l)}</option>`).join('')}</select>
+      </div>
+      <div class="qtags">${tags.filter(t=>t[1]).map(t=>`<span class="tag ${t[0]}">${esc(t[1])}</span>`).join('')}</div>
+      ${r.evidencia?`<div class="ev" style="margin-top:8px">${esc(r.evidencia)}</div>`:''}
+
+      <textarea class="qmsg" id="q-msg" ${ok?'':'disabled'}>${esc(m.out)}</textarea>
+      ${!phone?`<div class="miss">Sin número — no se puede enviar.</div>`
+        :m.miss.length?`<div class="miss">No resuelve: ${m.miss.join(', ')}. Edite la plantilla o use {campo|alternativa}.</div>`:''}
+      ${(c.msgOv||{})[id]!=null?`<div class="sm" style="margin-top:5px">Mensaje editado a mano · <button class="lk" id="q-reset">volver a la plantilla</button></div>`:''}
+
+      <div class="qacts">
+        <a class="go" id="q-send" href="${href}" target="_blank" rel="noopener" data-send="${esc(id)}"
+           aria-disabled="${ok?'false':'true'}">Abrir WhatsApp y marcar enviado →</a>
+        <button class="ghost" id="q-skip">Saltar</button>
+        <button class="ghost" id="q-no">Descartar</button>
+      </div>
+      <div class="qlinks">
+        ${r.google_maps?`<a href="${esc(r.google_maps)}" target="_blank" rel="noopener">Ver en Google Maps</a>`:''}
+        ${r.sitio_actual?`<a href="${esc(r.sitio_actual)}" target="_blank" rel="noopener">Sitio actual</a>`:''}
+        ${r.facebook?`<a href="${esc(r.facebook)}" target="_blank" rel="noopener">Facebook</a>`:''}
+        ${r.instagram?`<a href="${esc(r.instagram)}" target="_blank" rel="noopener">Instagram</a>`:''}
+        ${r.email?`<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:''}
+      </div>
+      <div style="margin-top:12px"><label>Nota</label>
+        <input id="q-note" placeholder="Qué dijo, cuándo volver a escribir…" value="${esc((c.notes||{})[id]||'')}"></div>
+    </div>
+    <div class="qnav">
+      <button class="ghost" id="q-prev" ${i===0?'disabled':''}>← Anterior</button>
+      <span class="qprog">${i+1} de ${rows.length}${cap?` · ${st}/${cap} hoy`:''}</span>
+      <button class="ghost" id="q-next" ${i>=rows.length-1?'disabled':''}>Siguiente →</button>
+    </div></div>`;
+}
+
+function dropHTML(){
+  return `<div class="drop" id="drop"><p><strong>Suelte un CSV aquí</strong></p><p>o</p>
+  <label class="pick">Elegir archivo<input type="file" id="file" accept=".csv,text/csv" hidden></label>
+  <p style="margin-top:14px;font-size:12px">Solo necesita una columna de teléfono. Todo lo demás se vuelve un token.</p></div>`;
+}
+
+/* ============================================================
+   WIRING
+   ============================================================ */
+function wire(){
+  const c=DB.camps[DB.active];
+  const drop=document.getElementById('drop'), file=document.getElementById('file');
+  if(drop){
+    ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('hot');}));
+    ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('hot');}));
+    drop.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) f.text().then(t=>ingest(t,f.name)); });
+  }
+  if(file) file.onchange=e=>{ const f=e.target.files[0]; if(f) f.text().then(t=>ingest(t,f.name)); };
+  if(!c) return;
+
+  const set=(k,v)=>{ c[k]=v; save(DB); };
+  const on=(id,ev,fn)=>{ const el=document.getElementById(id); if(el) el[ev]=fn; };
+
+  on('f-name','oninput',e=>set('name',e.target.value));
+  const nel=document.getElementById('f-name'); if(nel) nel.onblur=draw;
+  on('f-lang','onchange',e=>{ set('defLang',e.target.value); draw(); });
+  on('f-cap','oninput',e=>set('cap',+e.target.value||0));
+  on('f-namecol','onchange',e=>{ set('nameCol',e.target.value); draw(); });
+  on('f-phonecol','onchange',e=>{ set('phoneCol',e.target.value); draw(); });
+  on('f-pb','onchange',e=>{
+    const pb=e.target.value;
+    const copy=confirm(`Cambiar a "${PLAYBOOKS[pb].label}".\n\nAceptar = usar también sus plantillas de mensaje (se pierde lo que escribió).\nCancelar = solo cambiar filtros y columnas.`);
+    applyPlaybook(c,pb,copy); save(DB); draw();
+  });
+  document.querySelectorAll('.v-in').forEach(el=>el.oninput=()=>{ (c.vars=c.vars||{})[el.dataset.var]=el.value; save(DB); refreshPreview(); });
+
+  const tpl=document.getElementById('f-tpl');
+  if(tpl) tpl.oninput=()=>{ c[c.tab==='en'?'tplEN':'tplES']=tpl.value; save(DB); refreshPreview(); };
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ set('tab',b.dataset.tab); draw(); });
+  document.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>{
+    if(!tpl) return;
+    const t=`{${b.dataset.tok}}`, a=tpl.selectionStart, z=tpl.selectionEnd;
+    tpl.value=tpl.value.slice(0,a)+t+tpl.value.slice(z);
+    tpl.focus(); tpl.selectionStart=tpl.selectionEnd=a+t.length;
+    c[c.tab==='en'?'tplEN':'tplES']=tpl.value; save(DB); refreshPreview();
+  });
+
+  /* filters */
+  document.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{ c.seg=+b.dataset.seg; c.sel=0; save(DB); draw(); });
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{ set('view',b.dataset.view); draw(); });
+  on('togfac','onclick',()=>{ set('showFac',!c.showFac); draw(); });
+  on('clrfac','onclick',()=>{ c.facets={}; c.sel=0; save(DB); draw(); });
+  on('f-sort','onchange',e=>{ set('sort',e.target.value); c.sel=0; draw(); });
+  const q=document.getElementById('f-q');
+  if(q) q.oninput=()=>{ c.q=q.value; c.sel=0; save(DB);
+    clearTimeout(q._t); q._t=setTimeout(()=>{ draw(); const n=document.getElementById('f-q');
+      if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },220); };
+  document.querySelectorAll('[data-facet]').forEach(el=>el.onchange=()=>{
+    const col=el.dataset.facet, cur=new Set((c.facets[col]||[]));
+    el.checked?cur.add(el.value):cur.delete(el.value);
+    c.facets[col]=[...cur]; if(!c.facets[col].length) delete c.facets[col];
+    c.sel=0; save(DB); draw();
+  });
+
+  /* rows */
+  document.querySelectorAll('[data-st]').forEach(el=>el.onchange=()=>{ setStatus(c, el.dataset.st, el.value); });
+  document.querySelectorAll('[data-peek]').forEach(b=>b.onclick=()=>{
+    const rows=filtered(c), i=rows.findIndex(r=>rowId(r,c)===b.dataset.peek);
+    c.sel=Math.max(0,i); c.view='cola'; save(DB); draw();
+  });
+  document.querySelectorAll('[data-rlang]').forEach(b=>b.onclick=()=>{
+    (c.langOverride=c.langOverride||{})[b.dataset.id]=b.dataset.rlang; save(DB); draw(); });
+  document.querySelectorAll('[data-send]').forEach(a=>a.onclick=()=>{
+    if(a.getAttribute('aria-disabled')==='true') return;
+    setTimeout(()=>setStatus(c,a.dataset.send,'enviado',true),150);
+  });
+  on('clear-sent','onclick',()=>{ if(confirm('¿Reiniciar todos los estados de esta campaña?')){ c.st={}; c.log={}; save(DB); draw(); }});
+
+  /* queue */
+  const rows=filtered(c);
+  const cur=rows[Math.max(0,Math.min(c.sel|0,rows.length-1))];
+  const curId=cur?rowId(cur,c):null;
+  on('q-prev','onclick',()=>{ c.sel=Math.max(0,(c.sel|0)-1); save(DB); draw(); });
+  on('q-next','onclick',()=>{ c.sel=Math.min(rows.length-1,(c.sel|0)+1); save(DB); draw(); });
+  on('q-skip','onclick',()=>{ c.sel=Math.min(rows.length-1,(c.sel|0)+1); save(DB); draw(); });
+  on('q-no','onclick',()=>{ if(curId) setStatus(c,curId,'descartado',false,true); });
+  on('q-reset','onclick',()=>{ if(curId){ delete c.msgOv[curId]; save(DB); draw(); }});
+  const qm=document.getElementById('q-msg');
+  if(qm && curId) qm.oninput=()=>{ (c.msgOv=c.msgOv||{})[curId]=qm.value; save(DB);
+    const a=document.getElementById('q-send');
+    if(a) a.href=`https://wa.me/${digits(cur[c.phoneCol]||'')}?text=${encodeURIComponent(qm.value)}`; };
+  const qn=document.getElementById('q-note');
+  if(qn && curId) qn.oninput=()=>{ (c.notes=c.notes||{})[curId]=qn.value; save(DB); };
+
+  on('replace','onclick',()=>pickFile(t=>{
+    const d=readCSV(t); if(!d) return alert('Sin filas de datos.');
+    c.headers=d.headers; c.contacts=d.contacts;
+    const P=PLAYBOOKS[c.pb]||PLAYBOOKS.generic;
+    c.phoneCol=findCol(d.headers,P.phone)||c.phoneCol;
+    c.nameCol =findCol(d.headers,P.name) ||c.nameCol;
+    c.facets={}; c.sel=0; save(DB); draw();
+    alert('CSV reemplazado. Los estados se conservan: van pegados al negocio, no a la posición en el archivo.');
+  }));
+  on('export','onclick',()=>exportCSV(c,rows));
+  on('splitbtn','onclick',()=>splitModal(c,rows));
+}
+
+function setStatus(c,id,val,countIt,advance){
+  (c.st=c.st||{})[id]=val;
+  if(countIt && val==='enviado'){ c.log=c.log||{}; c.log[today()]=(c.log[today()]||0)+1; }
+  if(c.view==='cola'){ const rows=filtered(c); c.sel=Math.min(rows.length-1,(c.sel|0)+((countIt||advance)?1:0)); }
+  save(DB); draw();
+}
+function pickFile(cb){
+  const i=document.createElement('input'); i.type='file'; i.accept='.csv,text/csv';
+  i.onchange=e=>{ const f=e.target.files[0]; if(f) f.text().then(cb); }; i.click();
+}
+function refreshPreview(){
+  const c=DB.camps[DB.active]; if(!c) return;
+  const rows=filtered(c); const cur=rows[Math.max(0,Math.min(c.sel|0,rows.length-1))]||c.contacts[0];
+  const box=document.querySelector('.prevbox'); if(box&&cur) box.textContent=previewFor(cur,c).out;
+}
+function exportCSV(c,rows){
+  const hs=[...c.headers,'estado','nota','idioma','mensaje'];
+  const lines=[hs.map(csvCell).join(',')].concat(rows.map(r=>{
+    const id=rowId(r,c), m=msgFor(r,c,id);
+    return [...c.headers.map(h=>r[h]||''), stMeta(stOf(r,c)).l, (c.notes||{})[id]||'', langFor(r,c,id), m.out]
+      .map(csvCell).join(',');
+  }));
+  download(c.name+'-estado.csv', lines.join('\n'));
+}
+
+/* ---------- split the list between people ---------- */
+function splitModal(c,rows){
+  const wrap=document.createElement('div'); wrap.className='mask';
+  wrap.innerHTML=`<div class="modal">
+    <h4>Dividir la lista</h4>
+    <p>Reparte los <b>${rows.length}</b> contactos que pasan los filtros actuales, alternando uno a uno para
+       que a todos les toque la misma calidad de leads. Se agrega una columna <code>asignado</code>
+       y se descarga un CSV por persona.</p>
+    <label>Nombres separados por coma</label>
+    <input id="sp-names" value="Luciano, Hermano" placeholder="Luciano, Hermano">
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+      <button class="ghost" id="sp-go" style="background:var(--acc);color:#191512;border-color:var(--acc);font-weight:700">Dividir y descargar</button>
+      <button class="ghost" id="sp-x">Cancelar</button></div></div>`;
+  document.body.appendChild(wrap);
+  const close=()=>wrap.remove();
+  wrap.onclick=e=>{ if(e.target===wrap) close(); };
+  wrap.querySelector('#sp-x').onclick=close;
+  wrap.querySelector('#sp-go').onclick=()=>{
+    const names=wrap.querySelector('#sp-names').value.split(',').map(s=>s.trim()).filter(Boolean);
+    if(names.length<2) return alert('Ponga al menos dos nombres.');
+    rows.forEach((r,i)=>{ r.asignado=names[i%names.length]; });
+    if(!c.headers.includes('asignado')) c.headers.push('asignado');
+    save(DB); close();
+    names.forEach(n=>{
+      const mine=rows.filter(r=>r.asignado===n);
+      const lines=[c.headers.map(csvCell).join(',')]
+        .concat(mine.map(r=>c.headers.map(h=>csvCell(r[h]||'')).join(',')));
+      download(`${c.name}-${n.replace(/[^\w\-]+/g,'_')}.csv`, lines.join('\n'));
+    });
+    draw();
+    alert(`Listo. Se descargó un CSV por persona.\n\nCada quien abre esta misma consola y sube su archivo — así nadie escribe dos veces al mismo negocio.`);
+  };
+}
+
+/* ---------- global ---------- */
+document.addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){ e.stopPropagation(); const id=del.dataset.del;
+    if(confirm(`¿Borrar "${DB.camps[id].name}"? No se puede deshacer.`)){
+      delete DB.camps[id];
+      if(DB.active===id) DB.active=Object.keys(DB.camps)[0]||null;
+      save(DB); draw(); } return; }
+  const op=e.target.closest('[data-open]');
+  if(op){ DB.active=op.dataset.open; save(DB); document.body.classList.remove('nav'); draw(); }
+});
+document.getElementById('new-camp').onclick=()=>{ DB.active=null; save(DB); document.body.classList.remove('nav'); draw(); };
+document.getElementById('burger').onclick=()=>document.body.classList.toggle('nav');
+document.getElementById('scrim').onclick=()=>document.body.classList.remove('nav');
+document.addEventListener('keydown',e=>{
+  const c=DB.camps[DB.active];
+  if(!c||c.view!=='cola'||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  if(e.key==='ArrowRight'){ const b=document.getElementById('q-next'); if(b&&!b.disabled) b.click(); }
+  if(e.key==='ArrowLeft'){ const b=document.getElementById('q-prev'); if(b&&!b.disabled) b.click(); }
+});
+
+draw();
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('ready')));
+</script>
+</body>
+</html>
