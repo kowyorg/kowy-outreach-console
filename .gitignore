@@ -5,6 +5,7 @@
 # --- allowed ---
 !.gitignore
 !README.md
+!index.html
 !kowy-outreach-console.html
 
 # Never allow data, no matter where it sits or what it is named.
