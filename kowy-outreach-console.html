@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>KOWY — Outreach Console</title>
+<title>KOWY: Outreach Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -270,7 +270,7 @@ const esc = s => String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&l
 const norm = h => h.trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
 const digits = s => String(s||'').replace(/[^0-9]/g,'');
 const firstName = n => (n||'').trim().split(/\s+/)[0]||'';
-/* local date, not toISOString() — UTC would roll the daily counter over at 6pm in Costa Rica */
+/* local date, not toISOString(), UTC would roll the daily counter over at 6pm in Costa Rica */
 const today = () => { const d=new Date(), p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
 function hash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36); }
@@ -317,22 +317,39 @@ function findCol(headers, cands){
 const PLAYBOOKS = {
 
   localbiz: {
-    label:'Negocios locales — Web / SEO / Google Business',
+    label:'Negocios locales: Web / SEO / Google Business',
     short:'Negocios locales',
     sig:['grupo','gbp_sin_reclamar','negocio','estado_web','evidencia','categoria_google','sitio_actual','num_resenas'],
     name:['negocio','nombre_negocio','business','title','nombre'],
     phone:['whatsapp','telefono','phone','celular'],
     sub:r=>[r.categoria_google||r.vertical, r.ciudad, r.zona].filter(Boolean).join(' · '),
     vars:[
-      {k:'mi_nombre',   l:'Tu nombre — {mi_nombre}',        d:'Luciano'},
-      {k:'mi_empresa',  l:'Tu empresa — {mi_empresa}',      d:'KOWY'},
-      {k:'link_ejemplo',l:'Link de ejemplo — {link_ejemplo}',d:''}
+      {k:'mi_nombre',   l:'Tu nombre: {mi_nombre}',   d:'Luciano'},
+      {k:'mi_empresa',  l:'Tu empresa: {mi_empresa}', d:'KOWY'},
+      {k:'link_sitio',  l:'Link del sitio: {link_sitio}', d:'kowy.vercel.app'}
     ],
+    /* ONE angle per row.
+       Two problems in one message doubles the length and halves the sting, and
+       the reader should be told the thing they do NOT already know: an owner who
+       has no website chose that and knows it, but almost nobody knows an
+       unclaimed profile means they cannot reply to their own reviews.
+       Conditionals cannot nest, so the priority is decided here and the template
+       just branches on the answer. */
+    angle: r => {
+      if(/caido|no carga/i.test(r.evidencia||''))              return 'caido';
+      if(truthy(r.gbp_sin_reclamar))                           return 'sin_reclamar';
+      if(r.estado_web==='SIN SITIO WEB')                       return 'sin_sitio';
+      if(r.estado_web==='Solo redes sociales')                 return 'solo_redes';
+      if(r.estado_web==='Solo OTA/agregador')                  return 'ota';
+      if(/desactualizado|constructor/i.test(r.estado_web||'')) return 'viejo';
+      return 'categoria';
+    },
     segments:[
-      /* "Oro" and the working segments require a reachable number — a lead you
+      /* "Oro" and the working segments require a reachable number, a lead you
          cannot call is not a lead. "Todo" stays unfiltered on purpose. */
       {l:'Prospectos',       f:(r,c)=>!/^F/.test(r.grupo||'') && hasPhone(r,c) },
-      {l:'🔥 Oro',           f:(r,c)=>r.estado_web==='SIN SITIO WEB' && truthy(r.gbp_sin_reclamar) && hasPhone(r,c) },
+      {l:'Oro',              f:(r,c)=>r.estado_web==='SIN SITIO WEB' && truthy(r.gbp_sin_reclamar) && hasPhone(r,c) },
+      {l:'Sitio caido',      f:(r,c)=>/caido|no carga/i.test(r.evidencia||'') && hasPhone(r,c) },
       {l:'Sin sitio web',    f:(r,c)=>r.estado_web==='SIN SITIO WEB' && hasPhone(r,c) },
       {l:'Solo redes',       f:(r,c)=>r.estado_web==='Solo redes sociales' && hasPhone(r,c) },
       {l:'Sitio roto/viejo', f:(r,c)=>r.estado_web==='Sitio desactualizado' && hasPhone(r,c) },
@@ -341,50 +358,93 @@ const PLAYBOOKS = {
       {l:'Sin teléfono',     f:(r,c)=>!hasPhone(r,c) },
       {l:'Todo',             f:()=>true }
     ],
+    /* PASO 1. Solo busca respuesta, no cierra nada.
+       Abre pidiendo disculpas y con nombre propio, que es como se abre un
+       contacto frio en Costa Rica. Dice UNA cosa que el duenno no sabe, no la
+       que ya sabe. Nunca afirma una posicion en Google, porque no la sabemos. */
     tplES:
-`{?posible_dueno}Hola {posible_dueno}, buenas 👋{|}Hola, buenas 👋{/}
+`Buenas, disculpe la molestia. Soy {mi_nombre}, de {mi_empresa}.
 
-Le escribo de {mi_empresa}, mi nombre es {mi_nombre}.
+Vi la ficha de {negocio} en Google.{?num_resenas>25} Con {num_resenas} reseñas se nota que la gente sí lo busca.{/}
 
-Vi el perfil de {negocio} en Google Maps{?num_resenas} — {num_resenas} reseñas con {rating_google}★, se nota que la gente los recomienda{/}.
+{?angulo=sin_reclamar}Lo que noté es que la ficha está sin reclamar. Mientras siga así usted no puede contestar reseñas ni corregir su horario, y cualquiera puede pedirle a Google que le cambie los datos.{/}{?angulo=sin_sitio}Lo que noté es que la ficha no tiene botón de sitio web. En una ficha promedio ese botón es lo que más aprieta la gente, más que llamar y más que pedir la ruta.{/}{?angulo=caido}Lo que noté es que el sitio que aparece en la ficha no cargaba cuando lo revisé. Quien lo busca hace clic ahí y se topa con una página muerta.{/}{?angulo=solo_redes}Lo que noté es que solo aparece la red social. Quien lo busca en Google no llega a un lugar suyo donde ver precios ni reservar.{/}{?angulo=viejo}Lo que noté es que el sitio que aparece en la ficha se quedó atrás, y eso también lo lee Google.{/}{?angulo=ota}Lo que noté es que solo aparece la página de la plataforma de reservas, y ahí cada reserva paga comisión.{/}{?angulo=categoria}Una pregunta: ¿la categoría principal de la ficha la escogió usted, o quedó la que salió al crearla? Es de lo que más pesa para salir en el mapa.{/}
 
-{?gbp_sin_reclamar}Noté algo importante: su perfil de Google NO está reclamado. Eso significa que cualquiera puede cambiarles el horario, el teléfono o hasta la dirección, y ustedes no ven las estadísticas de cuánta gente los busca cada mes.{/}
-{?estado_web=SIN SITIO WEB}Y no les aparece ningún sitio web. Toda esa gente que los encuentra en Google no tiene a dónde ir a ver servicios, precios ni reservar — y termina llamando a otro.{/}
-{?estado_web=Solo redes sociales}Vi que solo manejan redes sociales. El detalle es que quien busca en Google "{vertical|su servicio} en {ciudad}" no los encuentra, porque las redes no compiten en esas búsquedas.{/}
-{?estado_web=Sitio desactualizado}Le di una revisada a su sitio y encontré esto: {evidencia|varios problemas técnicos que lo están frenando en Google}.{/}
-{?estado_web=Solo OTA/agregador}Hoy sus reservas pasan por plataformas que les cobran entre 15% y 20% de comisión, y no tienen un canal directo propio.{/}
+Le armo la portada de su sitio con sus fotos y sus reseñas de Google, sin costo. No le pido nada y usted decide.
 
-Nosotros hacemos justo eso: sitio web propio, perfil de Google optimizado y que aparezcan de primeros cuando alguien busca en {ciudad|su zona}.
+{link_sitio}
 
-¿Le mando un ejemplo rápido para que lo vea? {link_ejemplo}`,
+¿Se la mando? Si no le interesa me dice y no le escribo más.`,
+
+    /* PASO 2. Si no contesto. Regala algo que puede hacer solo, no repite el pitch.
+       Hormozi: regale el secreto, cobre la implementacion. */
+    bumpES:
+`Buenas de nuevo, {mi_nombre} de {mi_empresa}. No le quito tiempo, solo le dejo algo que puede hacer usted mismo.
+
+Entre a su ficha de Google y revise la categoría principal. Casi siempre queda la que salió cuando se creó la ficha, y es de lo que más pesa para decidir quién aparece en el mapa cuando alguien busca {categoria_google|su servicio} en {ciudad|su zona}. Cambiarla no cuesta nada y toma un minuto.
+
+Si después quiere que le revise el resto, aquí estoy. Si no, tranquilo, no le vuelvo a escribir.`,
+
+    /* PASO 3. Ya contesto. Aqui si cabe el largo: la mecanica, la oferta completa,
+       la reversion de riesgo, y decir de frente lo que NO se puede prometer. */
+    valueES:
+`Con gusto. Le cuento en corto cómo funciona.
+
+Google arma el mapa con tres cosas: qué tan bien calza su ficha con lo que la persona buscó, qué tan cerca está esa persona, y qué tan conocido es el negocio. La distancia no se puede mover. Las otras dos sí.
+
+En una ficha promedio, de cada diez cosas que hace la gente, más de la mitad son clics al sitio web. Es la acción más común, por encima de llamar. Ahí es donde hoy se le está yendo el trabajo que ya hizo con sus reseñas.
+
+Lo que le mando sin costo, en un par de días: la portada de su sitio armada con sus propias fotos y reseñas, y una revisión de su ficha de Google con lo que le falta y en qué orden lo arreglaría. No necesito accesos ni documentos, todo sale de lo que ya está público.
+
+Si le sirve, seguimos. La mayoría de los sitios quedan entre 3 y 7 días y le doy la fecha antes de empezar. Si no le sirve, se queda con lo que le mandé y no le insisto.
+
+Y algo que le aclaro de una: nadie le puede garantizar el primer lugar en Google, ni pagando. Google lo dice en su propia página de ayuda. Lo que sí se puede es arreglar lo que hoy lo tiene abajo.`,
+
     tplEN:
-`{?posible_dueno}Hi {posible_dueno}, good morning 👋{|}Hi there 👋{/}
+`Good morning, sorry to bother you. I'm {mi_nombre}, from {mi_empresa}.
 
-I'm {mi_nombre} from {mi_empresa}.
+I came across the Google listing for {negocio}.{?num_resenas>25} With {num_resenas} reviews it is clear people do look you up.{/}
 
-I came across {negocio} on Google Maps{?num_resenas} — {num_resenas} reviews at {rating_google}★, clearly people recommend you{/}.
+{?angulo=sin_reclamar}What I noticed is that the listing is unclaimed. While it stays that way you cannot reply to reviews or correct your own hours, and anyone can ask Google to change your details.{/}{?angulo=sin_sitio}What I noticed is that the listing has no website button. On a typical listing that button is the most common thing people tap, ahead of calling and ahead of directions.{/}{?angulo=caido}What I noticed is that the site linked on your listing did not load when I checked it. Anyone who looks you up taps through to a dead page.{/}{?angulo=solo_redes}What I noticed is that only the social page shows up. Someone searching on Google never reaches a place of yours to see prices or book.{/}{?angulo=viejo}What I noticed is that the site on your listing has fallen behind, and Google reads that too.{/}{?angulo=ota}What I noticed is that only the booking platform page shows up, and every reservation there pays commission.{/}{?angulo=categoria}One question: did you choose the primary category on the listing, or is it the one it came with? It is one of the heaviest factors for showing up on the map.{/}
 
-{?gbp_sin_reclamar}One thing stood out: your Google Business Profile isn't claimed. Anyone can edit your hours, phone or address, and you don't get to see how many people search for you each month.{/}
-{?estado_web=SIN SITIO WEB}There's also no website listed. Everyone who finds you on Google has nowhere to go to check services, prices or book — so they call someone else.{/}
-{?estado_web=Sitio desactualizado}I took a look at your site and found this: {evidencia|several technical issues holding it back on Google}.{/}
+I can build the front page of your site using your own photos and Google reviews, at no cost. I am not asking you for anything and you decide.
 
-That's exactly what we do: a proper website, an optimised Google profile, and ranking first when someone searches in {ciudad|your area}.
+{link_sitio}
 
-Want me to send a quick example? {link_ejemplo}`
+Shall I send it? If you are not interested just say so and I will not write again.`,
+
+    bumpEN:
+`Hello again, {mi_nombre} from {mi_empresa}. I will not take your time, I just want to leave you something you can do yourself.
+
+Open your Google listing and check the primary category. It is usually still the one it was created with, and it is one of the heaviest factors in who shows up on the map when someone searches {categoria_google|your service} in {ciudad|your area}. Changing it costs nothing and takes a minute.
+
+If you later want me to look at the rest, I am here. If not, no problem, I will not write again.`,
+
+    valueEN:
+`Glad to. Here is how it works, briefly.
+
+Google builds the map from three things: how well your listing matches what the person searched, how close that person is, and how well known the business is. Distance cannot be moved. The other two can.
+
+On a typical listing, of every ten things people do, more than half are clicks through to the website. It is the most common action, ahead of calling. That is where the work you already did earning those reviews is currently going to waste.
+
+What I will send you at no cost, within a couple of days: the front page of your site built from your own photos and reviews, plus a review of your Google listing with what is missing and the order I would fix it in. I need no logins and no documents, it all comes from what is already public.
+
+If it is useful, we continue. Most sites are ready in 3 to 7 days and I give you the date before starting. If it is not useful, you keep what I sent and I will not push.
+
+One thing I want to be straight about: nobody can guarantee you first place on Google, not even by paying. Google says so on its own help page. What can be done is fixing what is holding you down today.`
   },
 
   realtor3d: {
-    label:'Inmobiliarias / agentes — Tours 3D',
+    label:'Inmobiliarias / agentes: Tours 3D',
     short:'Tours 3D',
     sig:['agency','profile_url','role_or_area','number_type','area_basis','property','confidence'],
     name:['name','nombre','agent','contact','full_name'],
     phone:['whatsapp_e164','whatsapp','phone','telefono','celular','movil','number','tel'],
     sub:r=>[r.agency, r.area||r.role_or_area].filter(Boolean).join(' · '),
     vars:[
-      {k:'mi_nombre',  l:'Tu nombre — {mi_nombre}',   d:'Luciano'},
-      {k:'mi_empresa', l:'Tu empresa — {mi_empresa}', d:'KOWY'},
-      {k:'demo_link',  l:'Link del demo — {demo_link}', d:'https://my.matterport.com/show/?m=mGmZhfLmhS3'},
-      {k:'free_tours', l:'Tours gratis — {free_tours}', d:'1'}
+      {k:'mi_nombre',  l:'Tu nombre: {mi_nombre}',   d:'Luciano'},
+      {k:'mi_empresa', l:'Tu empresa: {mi_empresa}', d:'KOWY'},
+      {k:'demo_link',  l:'Link del demo: {demo_link}', d:'https://my.matterport.com/show/?m=mGmZhfLmhS3'},
+      {k:'free_tours', l:'Tours gratis: {free_tours}', d:'1'}
     ],
     segments:[
       {l:'Todos',      f:()=>true },
@@ -398,7 +458,7 @@ Una pregunta rápida: ¿cuántos de sus compradores están fuera de Costa Rica y
 
 Creamos recorridos 3D donde el comprador camina la propiedad desde su celular, como si estuviera parado adentro. En la práctica: compradores internacionales decidiendo sin viajar, y una herramienta que ningún otro agente en {area|Costa Rica} ofrece para ganar exclusivas. Véalo usted mismo, tarda 20 segundos: {demo_link}`,
     tplEN:
-`Hi {first_name}, good to meet you — I'm {mi_nombre}, from {mi_empresa}.
+`Hi {first_name}, good to meet you, I'm {mi_nombre}, from {mi_empresa}.
 
 Quick question: how many of your buyers are outside Costa Rica and can't fly in for a showing? Or how much time do you spend showing the same listing over and over?
 
@@ -406,27 +466,27 @@ We create 3D tours where a buyer walks through the property from their phone, as
   },
 
   generic: {
-    label:'Genérico — cualquier CSV',
+    label:'Genérico: cualquier CSV',
     short:'Genérico',
     sig:[],
     name:['name','nombre','negocio','business','contact','title','full_name','agent'],
     phone:['whatsapp_e164','whatsapp','phone','telefono','celular','movil','number','tel'],
     sub:r=>[r.categoria_google,r.category,r.categoria,r.agency,r.ciudad,r.city,r.area].filter(Boolean).slice(0,2).join(' · '),
     vars:[
-      {k:'mi_nombre', l:'Tu nombre — {mi_nombre}',   d:'Luciano'},
-      {k:'mi_empresa',l:'Tu empresa — {mi_empresa}', d:'KOWY'}
+      {k:'mi_nombre', l:'Tu nombre: {mi_nombre}',   d:'Luciano'},
+      {k:'mi_empresa',l:'Tu empresa: {mi_empresa}', d:'KOWY'}
     ],
     segments:[{l:'Todos', f:()=>true}],
-    tplES:`Hola {first_name|buenas} 👋
+    tplES:`Buenas, disculpe la molestia. Soy {mi_nombre}, de {mi_empresa}.
 
-Le escribo de {mi_empresa}.
+Le escribo por {first_name|su negocio}.
 
-— {mi_nombre}`,
-    tplEN:`Hi {first_name|there} 👋
+¿Le puedo contar en dos líneas? Si no le interesa me dice y no le escribo más.`,
+    tplEN:`Good morning, sorry to bother you. I'm {mi_nombre}, from {mi_empresa}.
 
-I'm reaching out from {mi_empresa}.
+I am reaching out about {first_name|your business}.
 
-— {mi_nombre}`
+Can I explain in two lines? If you are not interested just say so and I will not write again.`
   }
 };
 
@@ -447,7 +507,7 @@ const STATUS = [
   {k:'enviado',    l:'Enviado',       c:'#1c9c50'},
   {k:'respondio',  l:'Respondió',     c:'#2d72c9'},
   {k:'interesado', l:'Interesado',    c:'#f16622'},
-  {k:'cliente',    l:'Cliente 🎉',    c:'#6d3bd1'},
+  {k:'cliente',    l:'Cliente',       c:'#6d3bd1'},
   {k:'descartado', l:'Descartado',    c:'#bf3320'}
 ];
 const stMeta = k => STATUS.find(s=>s.k===k) || STATUS[0];
@@ -466,7 +526,7 @@ function load(){
 }
 function save(d){ try{ localStorage.setItem('kowy_v3', JSON.stringify(d)); }catch(e){ MEM=d; } }
 
-/* v2 campaigns keyed "sent" by array index — rebuild it against stable row ids */
+/* v2 campaigns keyed "sent" by array index, rebuild it against stable row ids */
 function migrate(old){
   const out={camps:{},active:old.active||null};
   for(const [id,c] of Object.entries(old.camps||{})){
@@ -506,17 +566,69 @@ const stOf = (r,c) => (c.st||{})[rowId(r,c)] || 'nuevo';
 /* ============================================================
    TEMPLATE ENGINE
    {col}                     value, row is flagged incomplete if empty
-   {col|texto por defecto}   value, or the fallback — never flagged
+   {col|texto por defecto}   value, or the fallback, never flagged
    {?col}A{|}B{/}            A when col has a real value, else B
    {?col=valor}A{/}          A only when col equals valor
+   {?col!=valor}A{/}         A only when col is anything else
+   {?col>25}A{/}             numeric compare, also < >= <=
    (conditionals do not nest)
    ============================================================ */
-const COND_SRC = '\\{\\?(\\w+)(?:\\s*=\\s*([^}]*?))?\\}([\\s\\S]*?)(?:\\{\\|\\}([\\s\\S]*?))?\\{\\/\\}';
+const COND_SRC = '\\{\\?(\\w+)(?:\\s*(>=|<=|!=|=|>|<)\\s*([^}]*?))?\\}([\\s\\S]*?)(?:\\{\\|\\}([\\s\\S]*?))?\\{\\/\\}';
+
+/* {angulo} resolves to the single problem worth naming for this row.
+   The playbook owns the priority, see PLAYBOOKS.localbiz.angle. */
+function angleOf(row,c){
+  const P = PLAYBOOKS[(c||{}).pb] || PLAYBOOKS.generic;
+  return P.angle ? P.angle(row) : '';
+}
+
+/* ---------- the message sequence ----------
+   One cold message cannot both survive WhatsApp and explain what the owner is
+   losing: the app hides anything past roughly 134 characters behind "Leer mas",
+   and reply rate falls as length grows. So the opener only buys a reply, and
+   the explaining happens once there is permission for it. */
+const STEPS = [
+  {k:'open',  l:'1. Apertura',    es:'tplES',   en:'tplEN',   hint:'Primer mensaje. Corto. Solo busca respuesta.'},
+  {k:'bump',  l:'2. Seguimiento', es:'bumpES',  en:'bumpEN',  hint:'No contestó. Trae algo nuevo, no repite el pitch.'},
+  {k:'value', l:'3. Respondió',   es:'valueES', en:'valueEN', hint:'Ya contestó. Aquí sí cabe la oferta completa.'}
+];
+const stepDef = k => STEPS.find(s=>s.k===k) || STEPS[0];
+/* which message this row is due, from the status it already carries */
+function stepFor(st){
+  if(st==='respondio'||st==='interesado') return 'value';
+  if(st==='enviado')                      return 'bump';
+  return 'open';
+}
+/* campaign copy first, then the playbook default, so an edited campaign wins */
+function tplOf(c, stepK, lang){
+  const s = stepDef(stepK), f = lang==='en' ? s.en : s.es;
+  const P = PLAYBOOKS[c.pb] || PLAYBOOKS.generic;
+  const v = c[f];
+  if(v!=null && String(v).trim()) return v;
+  if(P[f]!=null) return P[f];
+  /* no copy written for this step yet, fall back to the opener */
+  return lang==='en' ? (c.tplEN||P.tplEN||'') : (c.tplES||P.tplES||'');
+}
+
+/* Numeric comparison exists so copy only fires where the data is flattering.
+   29 rows in the master list have num_resenas = 0, so a bare boast about
+   review counts would tell those businesses "0 resenas, la gente los recomienda". */
+function cmpVal(v, op, target){
+  if(op==='>'||op==='<'||op==='>='||op==='<='){
+    const a=parseFloat(String(v==null?'':v).replace(',','.')),
+          b=parseFloat(String(target==null?'':target).replace(',','.'));
+    if(isNaN(a)||isNaN(b)) return false;
+    return op==='>'?a>b : op==='<'?a<b : op==='>='?a>=b : a<=b;
+  }
+  const a=String(v==null?'':v).trim().toLowerCase(), b=String(target==null?'':target).trim().toLowerCase();
+  return op==='!=' ? a!==b : a===b;
+}
 
 function resolve(key,row,c){
   const k=key.toLowerCase();
   if(k==='first_name')   return firstName(row[c.nameCol]||'');
   if(k==='fecha')        return new Date().toLocaleDateString('es-CR');
+  if(k==='angulo')       return angleOf(row,c);
   if(k==='tours_phrase'){ const n=String((c.vars||{}).free_tours||'').trim(); return n?(n==='1'?'1 tour':n+' tours'):''; }
   if(c.vars && k in c.vars) return c.vars[k];
   return row[k];
@@ -527,11 +639,9 @@ function renderTpl(tpl,row,c){
   let s=String(tpl||'');
   for(let pass=0;pass<4;pass++){
     const before=s;
-    s = s.replace(new RegExp(COND_SRC,'g'),(m,key,eq,a,b)=>{
+    s = s.replace(new RegExp(COND_SRC,'g'),(m,key,op,val,a,b)=>{
       const v = resolve(key,row,c);
-      const hit = (eq!=null && eq!==undefined)
-        ? String(v==null?'':v).trim().toLowerCase() === String(eq).trim().toLowerCase()
-        : truthy(v);
+      const hit = op ? cmpVal(v,op,val) : truthy(v);
       return hit ? a : (b||'');
     });
     if(s===before) break;
@@ -542,7 +652,7 @@ function renderTpl(tpl,row,c){
     v = (v==null?'':String(v)).trim();
     if(!v){
       if(fb!==undefined) return fb;
-      /* an unfilled campaign variable is a settings problem you fix once —
+      /* an unfilled campaign variable is a settings problem you fix once, 
          it must not mark every single row as "incomplete" */
       if(c.vars && (key in c.vars || key==='tours_phrase')) missVars.push(key);
       else miss.push(key);
@@ -553,10 +663,11 @@ function renderTpl(tpl,row,c){
   s = s.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
   return {out:s, miss:[...new Set(miss)], missVars:[...new Set(missVars)]};
 }
-/* campaign variables used bare (no |fallback) in the active templates but left blank */
+/* campaign variables used bare (no |fallback) in any step's copy but left blank */
 function emptyVars(c){
   const used=new Set();
-  [c.tplES,c.tplEN].forEach(t=>String(t||'').replace(/\{([a-z0-9_]+)\}/gi,(m,k)=>{ used.add(k.toLowerCase()); return m; }));
+  STEPS.forEach(s=>['es','en'].forEach(l=>
+    String(tplOf(c,s.k,l)||'').replace(/\{([a-z0-9_]+)\}/gi,(m,k)=>{ used.add(k.toLowerCase()); return m; })));
   return Object.keys(c.vars||{}).filter(k=>used.has(k) && !String(c.vars[k]||'').trim());
 }
 function langFor(row,c,id){
@@ -564,12 +675,18 @@ function langFor(row,c,id){
   if(ov) return ov==='en'?'en':'es';
   return String(row.lang||row.idioma||c.defLang||'es').toLowerCase().startsWith('en')?'en':'es';
 }
-function msgFor(row,c,id){
-  const ov=(c.msgOv||{})[id];
-  if(ov!=null) return {out:ov, miss:[], missVars:[]};
-  return renderTpl(langFor(row,c,id)==='en'?c.tplEN:c.tplES, row, c);
+/* a hand-edited message belongs to one step, not to the whole row.
+   The opener keeps the bare row id so campaigns saved before steps existed
+   still find their edits. */
+const ovKey = (id,step) => step==='open' ? id : id+'@'+step;
+function msgFor(row,c,id,step){
+  const s  = step || stepFor(stOf(row,c));
+  const ov = (c.msgOv||{})[ovKey(id,s)];
+  if(ov!=null) return {out:ov, miss:[], missVars:[], step:s};
+  const r = renderTpl(tplOf(c, s, langFor(row,c,id)), row, c);
+  r.step = s; return r;
 }
-const previewFor = (row,c) => renderTpl(c.tab==='en'?c.tplEN:c.tplES, row, c);
+const previewFor = (row,c) => renderTpl(tplOf(c, c.step||'open', c.tab==='en'?'en':'es'), row, c);
 
 /* ---------- ingest ---------- */
 function readCSV(text){
@@ -591,9 +708,14 @@ function ingest(text, filename){
   const id='c'+Date.now();
   DB.camps[id]={ id, name:filename.replace(/\.csv$/i,'')||'Campaña', created:today(), pb,
     headers:d.headers, contacts:d.contacts, phoneCol, nameCol,
-    tplES:P.tplES, tplEN:P.tplEN, vars, defLang:'es', tab:'es',
+    tplES:P.tplES,   tplEN:P.tplEN,
+    bumpES:P.bumpES, bumpEN:P.bumpEN,
+    valueES:P.valueES, valueEN:P.valueEN,
+    vars, defLang:'es', tab:'es', step:'open',
     view: window.innerWidth<820 ? 'cola' : 'tabla',
-    seg:0, sel:0, st:{}, notes:{}, msgOv:{}, langOverride:{}, facets:{}, q:'', sort:'', cap:40, log:{} };
+    /* 30, not 40: 20 to 30 cold sends a day is the documented safe band for a
+       WhatsApp Business number, and 50 is where enforcement starts. */
+    seg:0, sel:0, st:{}, notes:{}, msgOv:{}, langOverride:{}, facets:{}, q:'', sort:'', cap:30, log:{} };
   DB.active=id; save(DB); draw();
 }
 function applyPlaybook(c, pb, alsoCopy){
@@ -602,11 +724,14 @@ function applyPlaybook(c, pb, alsoCopy){
   c.phoneCol = findCol(c.headers,P.phone) || c.phoneCol;
   c.vars = c.vars||{}; P.vars.forEach(v=>{ if(!(v.k in c.vars)) c.vars[v.k]=v.d; });
   c.seg=0; c.facets={};
-  if(alsoCopy){ c.tplES=P.tplES; c.tplEN=P.tplEN; c.msgOv={}; }
+  if(alsoCopy){
+    STEPS.forEach(s=>{ c[s.es]=P[s.es]; c[s.en]=P[s.en]; });
+    c.msgOv={};
+  }
 }
 
 /* ============================================================
-   FILTERING — segments (playbook) + auto-facets (data-driven)
+   FILTERING, segments (playbook) + auto-facets (data-driven)
    Any column with 2..15 distinct values becomes a filter group.
    ============================================================ */
 const NEVER_FACET = new Set(['negocio','name','nombre','telefono','whatsapp','whatsapp_e164','email','evidencia',
@@ -713,10 +838,10 @@ function settings(c,P){
       <div><label>Idioma por defecto</label><select id="f-lang">
         <option value="es"${c.defLang==='es'?' selected':''}>Español</option>
         <option value="en"${c.defLang==='en'?' selected':''}>English</option></select></div>
-      <div><label>Límite diario — WhatsApp bloquea si abusa</label><input id="f-cap" type="number" min="0" value="${esc(c.cap??40)}"></div>
+      <div><label>Límite diario, WhatsApp bloquea si abusa</label><input id="f-cap" type="number" min="0" value="${esc(c.cap??40)}"></div>
     </div>
     ${(()=>{ const ev=emptyVars(c); return ev.length?`<div class="note">Le falta llenar
-      ${ev.map(v=>`<b>{${esc(v)}}</b>`).join(', ')} — se usa en el mensaje y saldría en blanco en los
+      ${ev.map(v=>`<b>{${esc(v)}}</b>`).join(', ')}, se usa en el mensaje y saldría en blanco en los
       ${c.contacts.length} contactos. Llénelo una vez arriba y queda listo para toda la campaña.</div>`:''; })()}`;
 }
 
@@ -724,7 +849,11 @@ function editor(c,rows){
   const cur = rows[Math.min(c.sel|0, rows.length-1)] || rows[0] || c.contacts[0];
   const tokens = ['first_name','fecha',...Object.keys(c.vars||{})];
   const pv = cur ? previewFor(cur,c) : null;
-  return `<h3>Mensaje <span class="hint">{campo} · {campo|alternativa} · {?campo}sí{|}no{/}</span></h3>
+  const sk = c.step||'open', sd = stepDef(sk);
+  return `<h3>Mensaje <span class="hint">{campo} · {campo|alternativa} · {?campo}sí{|}no{/} · {?num_resenas>25}…{/}</span></h3>
+    <div class="tabs">${STEPS.map(s=>
+      `<button data-step="${s.k}" class="${sk===s.k?'on':''}">${esc(s.l)}</button>`).join('')}</div>
+    <div class="sm" style="margin:6px 0">${esc(sd.hint)}</div>
     <div class="tabs">
       <button data-tab="es" class="${c.tab!=='en'?'on':''}">Español</button>
       <button data-tab="en" class="${c.tab==='en'?'on':''}">English</button></div>
@@ -732,10 +861,12 @@ function editor(c,rows){
     <div class="toks">${tokens.map(t=>`<button class="tok sp" data-tok="${t}">{${t}}</button>`).join('')}
       ${c.headers.map(t=>`<button class="tok" data-tok="${t}">{${t}}</button>`).join('')}</div>
     <div class="split">
-      <div><textarea id="f-tpl">${esc(c.tab==='en'?c.tplEN:c.tplES)}</textarea></div>
-      <div><div class="sm" style="margin-bottom:6px">Vista previa · ${cur?esc(cur[c.nameCol]||'fila 1'):'—'}</div>
+      <div><textarea id="f-tpl">${esc(tplOf(c, sk, c.tab==='en'?'en':'es'))}</textarea>
+        <div class="sm" style="margin-top:6px">Largo: <b id="tpl-len">${pv?pv.out.length:0}</b> caracteres.
+          WhatsApp esconde lo que pasa de ~134 detrás de "Leer más".</div></div>
+      <div><div class="sm" style="margin-bottom:6px">Vista previa · ${cur?esc(cur[c.nameCol]||'fila 1'):'sin contactos'}</div>
         <div class="prevbox">${pv?esc(pv.out):'Sin contactos.'}</div>
-        ${pv&&pv.miss.length?`<div class="miss" style="margin-top:6px">Esta fila no resuelve: ${pv.miss.join(', ')} — use <code>{campo|alternativa}</code> para darle un valor por defecto.</div>`:''}
+        ${pv&&pv.miss.length?`<div class="miss" style="margin-top:6px">Esta fila no resuelve: ${pv.miss.join(', ')}, use <code>{campo|alternativa}</code> para darle un valor por defecto.</div>`:''}
       </div></div>`;
 }
 
@@ -817,7 +948,7 @@ function queue(c,rows){
   if(r.asignado) tags.push(['',`asignado: ${r.asignado}`]);
 
   return `<div class="qwrap">
-    ${cap&&st>=cap?`<div class="note">Ya envió ${st} mensajes hoy. WhatsApp empieza a bloquear números que mandan muchos chats nuevos seguidos — mejor siga mañana.</div>`:''}
+    ${cap&&st>=cap?`<div class="note">Ya envió ${st} mensajes hoy. WhatsApp empieza a bloquear números que mandan muchos chats nuevos seguidos, mejor siga mañana.</div>`:''}
     <div class="qcard">
       <div class="qhead">
         <div style="min-width:0">
@@ -832,9 +963,10 @@ function queue(c,rows){
       ${r.evidencia?`<div class="ev" style="margin-top:8px">${esc(r.evidencia)}</div>`:''}
 
       <textarea class="qmsg" id="q-msg" ${ok?'':'disabled'}>${esc(m.out)}</textarea>
-      ${!phone?`<div class="miss">Sin número — no se puede enviar.</div>`
+      ${!phone?`<div class="miss">Sin número, no se puede enviar.</div>`
         :m.miss.length?`<div class="miss">No resuelve: ${m.miss.join(', ')}. Edite la plantilla o use {campo|alternativa}.</div>`:''}
-      ${(c.msgOv||{})[id]!=null?`<div class="sm" style="margin-top:5px">Mensaje editado a mano · <button class="lk" id="q-reset">volver a la plantilla</button></div>`:''}
+      <div class="sm" style="margin-top:5px">Mensaje <b>${esc(stepDef(m.step).l)}</b> · ${m.out.length} caracteres${
+        (c.msgOv||{})[ovKey(id,m.step)]!=null?` · editado a mano <button class="lk" id="q-reset">volver a la plantilla</button>`:''}</div>
 
       <div class="qacts">
         <a class="go" id="q-send" href="${href}" target="_blank" rel="noopener" data-send="${esc(id)}"
@@ -895,15 +1027,18 @@ function wire(){
   });
   document.querySelectorAll('.v-in').forEach(el=>el.oninput=()=>{ (c.vars=c.vars||{})[el.dataset.var]=el.value; save(DB); refreshPreview(); });
 
+  /* which of the six template fields the editor is currently pointed at */
+  const fld = () => { const s=stepDef(c.step||'open'); return c.tab==='en' ? s.en : s.es; };
   const tpl=document.getElementById('f-tpl');
-  if(tpl) tpl.oninput=()=>{ c[c.tab==='en'?'tplEN':'tplES']=tpl.value; save(DB); refreshPreview(); };
+  if(tpl) tpl.oninput=()=>{ c[fld()]=tpl.value; save(DB); refreshPreview(); };
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ set('tab',b.dataset.tab); draw(); });
+  document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ set('step',b.dataset.step); draw(); });
   document.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>{
     if(!tpl) return;
     const t=`{${b.dataset.tok}}`, a=tpl.selectionStart, z=tpl.selectionEnd;
     tpl.value=tpl.value.slice(0,a)+t+tpl.value.slice(z);
     tpl.focus(); tpl.selectionStart=tpl.selectionEnd=a+t.length;
-    c[c.tab==='en'?'tplEN':'tplES']=tpl.value; save(DB); refreshPreview();
+    c[fld()]=tpl.value; save(DB); refreshPreview();
   });
 
   /* filters */
@@ -945,9 +1080,12 @@ function wire(){
   on('q-next','onclick',()=>{ c.sel=Math.min(rows.length-1,(c.sel|0)+1); save(DB); draw(); });
   on('q-skip','onclick',()=>{ c.sel=Math.min(rows.length-1,(c.sel|0)+1); save(DB); draw(); });
   on('q-no','onclick',()=>{ if(curId) setStatus(c,curId,'descartado',false,true); });
-  on('q-reset','onclick',()=>{ if(curId){ delete c.msgOv[curId]; save(DB); draw(); }});
+  /* edits are stored against the step the row is actually on, so editing the
+     opener does not silently overwrite the follow-up */
+  const curStep = cur ? stepFor(stOf(cur,c)) : 'open';
+  on('q-reset','onclick',()=>{ if(curId){ delete c.msgOv[ovKey(curId,curStep)]; save(DB); draw(); }});
   const qm=document.getElementById('q-msg');
-  if(qm && curId) qm.oninput=()=>{ (c.msgOv=c.msgOv||{})[curId]=qm.value; save(DB);
+  if(qm && curId) qm.oninput=()=>{ (c.msgOv=c.msgOv||{})[ovKey(curId,curStep)]=qm.value; save(DB);
     const a=document.getElementById('q-send');
     if(a) a.href=`https://wa.me/${digits(cur[c.phoneCol]||'')}?text=${encodeURIComponent(qm.value)}`; };
   const qn=document.getElementById('q-note');
@@ -979,7 +1117,10 @@ function pickFile(cb){
 function refreshPreview(){
   const c=DB.camps[DB.active]; if(!c) return;
   const rows=filtered(c); const cur=rows[Math.max(0,Math.min(c.sel|0,rows.length-1))]||c.contacts[0];
-  const box=document.querySelector('.prevbox'); if(box&&cur) box.textContent=previewFor(cur,c).out;
+  const box=document.querySelector('.prevbox'); if(!box||!cur) return;
+  const out=previewFor(cur,c).out;
+  box.textContent=out;
+  const len=document.getElementById('tpl-len'); if(len) len.textContent=out.length;
 }
 function exportCSV(c,rows){
   const hs=[...c.headers,'estado','nota','idioma','mensaje'];
@@ -1021,7 +1162,7 @@ function splitModal(c,rows){
       download(`${c.name}-${n.replace(/[^\w\-]+/g,'_')}.csv`, lines.join('\n'));
     });
     draw();
-    alert(`Listo. Se descargó un CSV por persona.\n\nCada quien abre esta misma consola y sube su archivo — así nadie escribe dos veces al mismo negocio.`);
+    alert(`Listo. Se descargó un CSV por persona.\n\nCada quien abre esta misma consola y sube su archivo, así nadie escribe dos veces al mismo negocio.`);
   };
 }
 
