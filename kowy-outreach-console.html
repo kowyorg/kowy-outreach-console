@@ -243,7 +243,7 @@
 
 <aside id="aside">
   <div class="brand">
-    <div><h1>KOWY Outreach</h1><span>consola click-to-chat</span></div>
+    <div><h1>KOWY Outreach</h1><span>consola click-to-chat · v4</span></div>
   </div>
   <button class="newbtn" id="new-camp">+ Nueva campaña</button>
   <div class="clist"><div class="clabel">Campañas</div><div id="clist"></div></div>
@@ -593,6 +593,25 @@ const STEPS = [
   {k:'value', l:'3. Respondió',   es:'valueES', en:'valueEN', hint:'Ya contestó. Aquí sí cabe la oferta completa.'}
 ];
 const stepDef = k => STEPS.find(s=>s.k===k) || STEPS[0];
+
+/* Templates are saved inside the campaign so hand-edits survive, which means a
+   campaign imported before a copy rewrite keeps serving the old message even
+   after the console itself updates. Detect the markers the old copy had and
+   offer to pull the new one, rather than silently overwriting someone's edits. */
+const OLD_MARKS = [/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u, /—/, /\{link_ejemplo\}/];
+function staleCopy(c){
+  return STEPS.some(s=>['es','en'].some(l=>{
+    const t = c[l==='en'?s.en:s.es];
+    return t && OLD_MARKS.some(rx=>rx.test(t));
+  }));
+}
+function refreshCopy(c){
+  const P = PLAYBOOKS[c.pb] || PLAYBOOKS.generic;
+  STEPS.forEach(s=>{ if(P[s.es]!=null) c[s.es]=P[s.es]; if(P[s.en]!=null) c[s.en]=P[s.en]; });
+  c.vars = c.vars||{};
+  P.vars.forEach(v=>{ if(!String(c.vars[v.k]||'').trim()) c.vars[v.k]=v.d; });
+  c.msgOv = {};
+}
 /* which message this row is due, from the status it already carries */
 function stepFor(st){
   if(st==='respondio'||st==='interesado') return 'value';
@@ -851,6 +870,9 @@ function editor(c,rows){
   const pv = cur ? previewFor(cur,c) : null;
   const sk = c.step||'open', sd = stepDef(sk);
   return `<h3>Mensaje <span class="hint">{campo} · {campo|alternativa} · {?campo}sí{|}no{/} · {?num_resenas>25}…{/}</span></h3>
+    ${staleCopy(c)?`<div class="note">Esta campaña todavía tiene los mensajes viejos, los que se guardaron
+      cuando la subió. Los mensajes nuevos ya están en la consola pero no se meten solos, para no borrarle
+      lo que haya escrito usted. <button class="lk" id="refresh-copy"><b>Traer los mensajes nuevos</b></button></div>`:''}
     <div class="tabs">${STEPS.map(s=>
       `<button data-step="${s.k}" class="${sk===s.k?'on':''}">${esc(s.l)}</button>`).join('')}</div>
     <div class="sm" style="margin:6px 0">${esc(sd.hint)}</div>
@@ -1033,6 +1055,10 @@ function wire(){
   if(tpl) tpl.oninput=()=>{ c[fld()]=tpl.value; save(DB); refreshPreview(); };
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ set('tab',b.dataset.tab); draw(); });
   document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ set('step',b.dataset.step); draw(); });
+  on('refresh-copy','onclick',()=>{
+    if(!confirm('Se reemplazan los tres mensajes de esta campaña por los nuevos.\n\nSi usted editó algún mensaje a mano, se pierde. Los contactos, los estados y las notas NO se tocan.')) return;
+    refreshCopy(c); save(DB); draw();
+  });
   document.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>{
     if(!tpl) return;
     const t=`{${b.dataset.tok}}`, a=tpl.selectionStart, z=tpl.selectionEnd;
